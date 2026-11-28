@@ -8,7 +8,7 @@ import {
   Sparkles, MessageSquare, Scroll, AlertTriangle, Hammer, X, Check, ArrowRight,
   Flame, Cross, Feather, UserCheck, HeartHandshake, Eye, Skull
 } from 'lucide-react';
-import { requestDiplomaticLetter } from '@/lib/engine/aiChronicler';
+import { requestDiplomaticLetter } from '@/lib/engine/chronicler';
 
 interface Props {
   province: Province | null;
@@ -33,7 +33,6 @@ interface Props {
   onSignPeaceTreaty?: (targetProvince: Province, terms: 'conquest' | 'reparations' | 'white_peace' | 'surrender') => void;
   isAtWar?: boolean;
   warScore?: number;
-  apiKey?: string;
 }
 
 export default function CKProvinceInspector({
@@ -48,8 +47,7 @@ export default function CKProvinceInspector({
   onAssignCouncilTask,
   onSignPeaceTreaty,
   isAtWar = false,
-  warScore = 0,
-  apiKey
+  warScore = 0
 }: Props) {
   const [activeTab, setActiveTab] = useState<'overview' | 'council' | 'intrigue'>('overview');
   const [isSendingLetter, setIsSendingLetter] = useState(false);
@@ -64,7 +62,7 @@ export default function CKProvinceInspector({
   const handleGenerateDiplomacy = async (actionType: 'war' | 'friendship') => {
     setIsSendingLetter(true);
     try {
-      const letter = await requestDiplomaticLetter({
+      const letter = requestDiplomaticLetter({
         sender: playerRulerName,
         senderRealm: playerRealmName,
         recipient: province.rulerName,
@@ -75,7 +73,7 @@ export default function CKProvinceInspector({
           : `상호 불가침과 국경 무역 증진을 제안함`,
         casusBelli: actionType === 'war' ? '선대 영주의 상속권 및 고문서 상의 정당한 영유권' : undefined,
         dateLocation: `${province.name} 궁정 귀하`
-      }, apiKey);
+      });
 
       setDiplomaticLetter(letter);
 

@@ -5,7 +5,7 @@
  */
 
 import { Province, TerrainType } from './mapData';
-import { BattleDispatchContext } from './aiChronicler';
+import { BattleDispatchContext } from './chronicler';
 
 export interface Army {
   id: string;

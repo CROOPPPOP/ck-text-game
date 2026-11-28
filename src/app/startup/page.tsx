@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import styles from './page.module.css';
-import { getGeminiApiKey } from '@/lib/apiKeyStorage';
 import {
   calculate5AttributesFromStats,
   PERSONALITY_PAIRS,
@@ -203,7 +202,6 @@ export default function Startup() {
   };
 
   const [formData, setFormData] = useState({
-    apiKey: '',
     era: '',
     worldview: '역사적',
     character: '',
@@ -222,13 +220,6 @@ export default function Startup() {
     traits: '[전문특성] 명문 혈통',
     inheritedState: null as any
   });
-
-  useEffect(() => {
-    const savedKey = getGeminiApiKey();
-    if (savedKey) {
-      setFormData(fd => ({ ...fd, apiKey: savedKey }));
-    }
-  }, []);
 
   useEffect(() => {
     const inheritedData = localStorage.getItem("ck_inheritance");
@@ -252,7 +243,6 @@ export default function Startup() {
   const handleReset = () => {
     if (confirm("모든 설정 내역을 초기화하시겠습니까?")) {
       setFormData({
-        apiKey: formData.apiKey, // Keep the API key during reset
         era: '',
         worldview: '역사적',
         character: '',
@@ -369,7 +359,7 @@ export default function Startup() {
       }
     }
 
-    const safeFormData = { ...formData, apiKey: '' };
+    const safeFormData = { ...formData };
 
     if (formData.inheritedState) {
       // 상속인 경우, 이전 상태를 병합하여 새로운 추가 설정을 만듭니다.

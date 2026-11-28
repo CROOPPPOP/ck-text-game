@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Crown, Shield, Send, Sparkles, X, User, Heart, MessageSquare, AlertCircle, RefreshCw, Feather } from 'lucide-react';
-import { requestCharacterDialogue } from '@/lib/engine/aiChronicler';
+import { requestCharacterDialogue } from '@/lib/engine/chronicler';
 
 export interface DialogueCharacter {
   id: string;
@@ -25,7 +25,6 @@ interface Props {
   playerRulerTitle: string;
   currentDateStr: string;
   onOpinionChange?: (characterId: string, delta: number) => void;
-  apiKey?: string;
 }
 
 interface MessageItem {
@@ -44,8 +43,7 @@ export default function CKCharacterDialogueModal({
   playerRulerName,
   playerRulerTitle,
   currentDateStr,
-  onOpinionChange,
-  apiKey
+  onOpinionChange
 }: Props) {
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [inputText, setInputText] = useState('');
@@ -89,8 +87,8 @@ export default function CKCharacterDialogueModal({
     setIsLoading(true);
 
     try {
-      // Gemini AI 보조 또는 로컬 고증 템플릿 호출
-      const aiReply = await requestCharacterDialogue({
+      // 로컬 서사 엔진 호출
+      const aiReply = requestCharacterDialogue({
         playerRuler: playerRulerName,
         playerTitle: playerRulerTitle,
         characterName: character.name,
@@ -100,7 +98,7 @@ export default function CKCharacterDialogueModal({
         playerAction: content,
         dateLocation: currentDateStr,
         context: `${character.realm}의 ${character.title}와 대좌 중.`
-      }, apiKey);
+      });
 
       // 대화 감정 분석에 따른 호감도 변동 (간단한 키워드 판정)
       const sentimentSeed = Array.from(aiReply).reduce((sum, character) => sum + character.charCodeAt(0), currentOpinion);

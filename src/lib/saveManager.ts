@@ -25,14 +25,12 @@ export interface UserUXSettings {
   fontSize: 'sm' | 'md' | 'lg' | 'xl';
   typewriterSpeed: number; // 0 for instant, 8 fast, 20 normal, 35 slow
   shortcutsEnabled: boolean;
-  simulationMode: 'rule_engine' | 'gemini'; // 로컬 결정론적 룰 엔진 vs Gemini AI
 }
 
 const DEFAULT_SETTINGS: UserUXSettings = {
   fontSize: 'md',
   typewriterSpeed: 20,
-  shortcutsEnabled: true,
-  simulationMode: 'rule_engine'
+  shortcutsEnabled: true
 };
 
 const SLOTS_LIST = [
@@ -281,6 +279,24 @@ export function sanitizePopulationState(state: any): any {
   return state;
 }
 
+/** 예전 버전이 브라우저에 남긴 외부 API 키를 모두 지웁니다. 더 이상 어디에도 쓰이지 않습니다. */
+function removeLegacyApiKeys(): void {
+  try {
+    window.localStorage.removeItem('ck_api_key');
+    window.sessionStorage.removeItem('ck_api_key');
+    const rawConfig = window.localStorage.getItem('ck_startup_config');
+    if (rawConfig) {
+      const config = JSON.parse(rawConfig) as Record<string, unknown>;
+      if ('apiKey' in config) {
+        delete config.apiKey;
+        window.localStorage.setItem('ck_startup_config', JSON.stringify(config));
+      }
+    }
+  } catch {
+    // 저장소 접근이 막힌 환경에서는 건너뜁니다.
+  }
+}
+
 /**
  * 브라우저 로컬 스토리지에 저장된 모든 세이브 슬롯 데이터(Vercel 로컬 저장 파일 포함)를 검사하여
  * 장원 올리브 압착장의 레벨을 Lv.2로 복구하고 중복 업그레이드 항목을 영구 제거 및 저장(Self-Healing)합니다.
@@ -289,6 +305,7 @@ export function sanitizePopulationState(state: any): any {
 export function autoMigrateAndSanitizeStorage(): { migratedCount: number } {
   if (typeof window === 'undefined') return { migratedCount: 0 };
   let count = 0;
+  removeLegacyApiKeys();
   try {
     const slotKeys = [
       'autosave', 'quicksave', 'slot_1', 'slot_2', 'slot_3', 'slot_4', 'slot_5'

@@ -1,6 +1,6 @@
 # CK Text Game
 
-A browser based, text driven medieval dynasty and social mobility simulation built with Next.js, React, and TypeScript. The game combines a local rules engine with optional Gemini generated narration.
+A browser based, text driven medieval dynasty and social mobility simulation built with Next.js, React, and TypeScript. The game runs entirely locally: a deterministic rules engine plus a fragment based narrative engine. It makes no external AI or network calls.
 
 ## Run locally
 
@@ -36,13 +36,7 @@ The older top level `test_*.ts` and `test_*.mjs` files are historical scenario s
 - `src/lib/geneticEngine.ts`, `src/lib/engine/genesisEngine.ts`, `src/lib/statusPromotion.ts`: inheritance, character generation, and social advancement.
 - `src/lib/saveManager.ts`: local save slots, autosaves, undo state, and settings.
 - `src/lib/narrative/`: local, fragment based narrative engine (seeded RNG, Korean particle handling, tag weighted fragment picker with repeat memory). Content lives in `content/` and is used as the offline fallback for dialogue, diplomatic letters, and battle dispatches.
-- `src/app/api/chronicler`: optional Gemini narration endpoint. The game itself does not depend on it.
-
-## Gemini key handling
-
-The app uses bring your own key (BYOK). Enter a Gemini API key in the in game settings. It is held in the current browser tab's `sessionStorage`, sent in the request body to this app's API route, and then used by the Google GenAI SDK. The app does not persist a shared server key or accept `GEMINI_API_KEY` as a fallback. The key is still available to scripts running on this origin, so only use a key with appropriate Google-side restrictions and quotas. Closing the tab ends the session; older persistent copies are migrated and removed when the key helper is next used.
-
-The API routes reject non-JSON bodies, cap body sizes, and validate the shape and length of key request fields. They do not provide user authentication or durable distributed rate limiting. Public deployments should add platform level rate limits and abuse monitoring before enabling Gemini endpoints broadly.
+- `src/lib/engine/chronicler.ts`: thin wrappers the UI calls for dialogue, letters, and battle dispatches.
 
 ## Gameplay direction
 

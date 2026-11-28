@@ -20,7 +20,6 @@ import {
 } from '@/lib/engine/timeEngine';
 import { rollMonthlyEvent } from '@/lib/engine/events/eventRegistry';
 import { processTurn } from '@/lib/engine/simulationCore';
-import { getGeminiApiKey } from '@/lib/apiKeyStorage';
 import { 
   pushUndoState, 
   popUndoState, 
@@ -44,7 +43,6 @@ import CKRelationsModal from '@/components/CKRelationsModal';
 import ChronicleModal from '@/components/ChronicleModal';
 import CKSaveModal from '@/components/CKSaveModal';
 import CKSettingsModal from '@/components/CKSettingsModal';
-import CKApiKeyModal from '@/components/CKApiKeyModal';
 import CKPastLivesModal, { PastLifeRecord } from '@/components/CKPastLivesModal';
 import CKCharacterDialogueModal, { DialogueCharacter } from '@/components/CKCharacterDialogueModal';
 
@@ -231,7 +229,6 @@ export default function Home() {
   const [isEpitaphModalOpen, setIsEpitaphModalOpen] = useState(false);
   const [isPastLivesModalOpen, setIsPastLivesModalOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<'character' | 'familyTree' | 'relations' | 'chronicle' | 'save' | 'settings' | null>(null);
-  const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
   const [activeDialogueCharacter, setActiveDialogueCharacter] = useState<DialogueCharacter | null>(null);
 
   // 2-Tier Real-time System & Stream
@@ -247,7 +244,6 @@ export default function Home() {
   const [uxSettings, setUxSettings] = useState<UserUXSettings>(loadUXSettings());
   const [canUndo, setCanUndo] = useState(false);
   const [quickNotice, setQuickNotice] = useState<string | null>(null);
-  const [apiKey, setApiKey] = useState<string>('');
   const [savedAutoGame, setSavedAutoGame] = useState<{
     data: ParsedState;
     name: string;
@@ -264,7 +260,6 @@ export default function Home() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       autoMigrateAndSanitizeStorage();
-      setApiKey(getGeminiApiKey());
 
       // 지난 삶들의 서고 기록 개수 확인
       try {
@@ -1184,7 +1179,6 @@ export default function Home() {
               setGameState(null);
             }
           }}
-          onOpenApiKey={() => setIsApiKeyModalOpen(true)}
           onOpenPastLives={() => setIsPastLivesModalOpen(true)}
         />
       </div>
@@ -1956,19 +1950,6 @@ export default function Home() {
         />
       )}
 
-      {/* Gemini API Key Modal */}
-      <CKApiKeyModal
-        isOpen={isApiKeyModalOpen}
-        onClose={() => setIsApiKeyModalOpen(false)}
-        onKeySaved={(hasKey, savedKey) => {
-          setApiKey(savedKey || '');
-          showQuickNotice(hasKey 
-            ? '🔑 Gemini API Key가 저장되었습니다. (AI 보조 서관 활성화)' 
-            : 'API Key가 삭제되어 로컬 룰 엔진으로 동작합니다.'
-          );
-        }}
-      />
-
       {/* NPC 1:1 Dialogue Modal */}
       {activeDialogueCharacter && (
         <CKCharacterDialogueModal
@@ -1978,7 +1959,6 @@ export default function Home() {
           playerRulerName={rulerName}
           playerRulerTitle={rulerHouse}
           currentDateStr={formatCleanDate(gameDate)}
-          apiKey={apiKey}
           onOpinionChange={(charId, delta) => {
             showQuickNotice(`👥 인물 호감도 변동: ${delta > 0 ? `+${delta}` : delta}`);
           }}
