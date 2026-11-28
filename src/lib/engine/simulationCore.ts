@@ -1,6 +1,6 @@
 import { ParsedState, ChronicleItem } from '../parser';
 import { QueueItem, parseTurnNumber, summarizeQueue } from '../construction';
-import { extractNumericValue, formatDecimal, applyTurnResourceAccumulation } from '../ckVisuals';
+import { extractNumericValue, formatDecimal } from '../ckVisuals';
 import { rollEvent, findEventChoiceById } from './events/eventRegistry';
 import { EngineGameEvent, EngineEventChoice } from './types';
 import { PIETY_DECISIONS, PRESTIGE_DECISIONS } from '../ckDecisions';
@@ -385,11 +385,11 @@ export function processTurn(
     choices: [] // 중요 사건 선택지 처리 완료 후 일상 시간 진행으로 전환
   };
 
-  // 기존 자동 축적 엔진(위신/신앙/경제) 연동
-  const finalizedState = applyTurnResourceAccumulation(nextParsedState, currentState);
+  // 월 수입·위신·신앙·인구 같은 누적 효과는 월간 틱(monthlyTick.processMonthlyTick)만 적용합니다.
+  // 행동은 직접 비용과 효과만 반영하므로 행동 횟수가 월 수입을 늘리지 않습니다.
 
   return {
-    parsed: applyActionClock(currentState, finalizedState, newTurn),
+    parsed: applyActionClock(currentState, nextParsedState, newTurn),
     raw: fullNarrative
   };
 }

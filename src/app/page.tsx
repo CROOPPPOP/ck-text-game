@@ -18,7 +18,7 @@ import {
   formatDateLocation, 
   parseDateLocation 
 } from '@/lib/engine/timeEngine';
-import { rollMonthlyEvent } from '@/lib/engine/events/eventRegistry';
+import { processMonthlyTick, ambientMonthlyText } from '@/lib/engine/monthlyTick';
 import { processTurn } from '@/lib/engine/simulationCore';
 import { 
   pushUndoState, 
@@ -33,7 +33,7 @@ import {
   restoreRuntimeState, 
   UserUXSettings 
 } from '@/lib/saveManager';
-import { extractNumericValue, detectPlayerArchetype, PlayerArchetype, calculateTurnIncome } from '@/lib/ckVisuals';
+import { extractNumericValue, detectPlayerArchetype, PlayerArchetype } from '@/lib/ckVisuals';
 import { GenesisCardData, rollRandomBirth } from '@/lib/engine/genesisEngine';
 
 import CKTopHud from '@/components/CKTopHud';
@@ -121,56 +121,6 @@ function getStatusActionHeader(archetype: PlayerArchetype): string {
     case 'noble':
     default:
       return '👑 군주의 통치 결단과 칙령 (Dilemmas):';
-  }
-}
-
-function getAmbientMonthlyText(archetype: PlayerArchetype, date: GameDate): string {
-  const season = date.season;
-  if (archetype === 'peasant') {
-    switch (season) {
-      case '봄':
-        return `서기 ${date.year}년 ${date.month}월 (봄): 겨우내 얼었던 대지가 풀리고, 마을 사람들과 함께 흙을 갈아엎어 보리와 귀리 씨앗을 뿌렸습니다. 손마디에 굳은살이 박였으나 향긋한 흙냄새에 마음이 든든합니다.`;
-      case '여름':
-        return `서기 ${date.year}년 ${date.month}월 (여름): 따가운 뙤약볕 아래서 땀을 비 오듯 쏟으며 김을 매고 짚오두막 지붕을 손보았습니다. 이웃 소작인들과 시원한 우물물을 나누며 고된 하루를 달랬습니다.`;
-      case '가을':
-        return `서기 ${date.year}년 ${date.month}월 (가을): 황금빛 들판에서 풍성하게 익은 곡식을 낫으로 베어 타작했습니다. 영주의 십일조와 소작료를 바치고 남은 곡식을 오두막 광에 정성껏 갈무리했습니다.`;
-      case '겨울':
-        return `서기 ${date.year}년 ${date.month}월 (겨울): 매서운 눈보라가 오두막 흙벽을 때리지만, 미리 패둔 장작을 화덕에 피우고 짚신을 삼으며 가족들과 따뜻하게 겨울을 나고 있습니다.`;
-    }
-  } else if (archetype === 'wanderer') {
-    switch (season) {
-      case '봄':
-        return `서기 ${date.year}년 ${date.month}월 (봄): 눈 녹은 가도를 따라 발길을 옮기며 봄맞이 순례자들과 상단들의 분주한 행렬을 마주쳤습니다.`;
-      case '여름':
-        return `서기 ${date.year}년 ${date.month}월 (여름): 주막 평상 그늘 아래서 땀을 식히며 칼날을 숫돌에 갈고 각지에서 들려오는 풍문을 탐색했습니다.`;
-      case '가을':
-        return `서기 ${date.year}년 ${date.month}월 (가을): 가을 장터가 열린 성하 마을에서 가벼운 호위 의뢰를 수행하며 여비와 건포도를 챙겼습니다.`;
-      case '겨울':
-        return `서기 ${date.year}년 ${date.month}월 (겨울): 차가운 겨울바람을 피해 훈훈한 여관 화덕가에 머물며 옛 동료들의 무용담을 나누었습니다.`;
-    }
-  } else if (archetype === 'clergy') {
-    switch (season) {
-      case '봄':
-        return `서기 ${date.year}년 ${date.month}월 (봄): 부활절 종소리가 은은히 퍼지는 가운데 교구 성도들과 함께 봄맞이 감사 미사를 올렸습니다.`;
-      case '여름':
-        return `서기 ${date.year}년 ${date.month}월 (여름): 수도원 서고에서 촛불을 켜고 고대 약초학과 성경 사본을 정성껏 필사했습니다.`;
-      case '가을':
-        return `서기 ${date.year}년 ${date.month}월 (가을): 영민들이 바친 십일조 곡식을 검수하고, 흉년에 대비해 구빈원에 비상 양식을 갈무리했습니다.`;
-      case '겨울':
-        return `서기 ${date.year}년 ${date.month}월 (겨울): 엄동설한의 추위 속에서 성당의 종탑에 올라 평화를 위해 밤샘 기도를 올렸습니다.`;
-    }
-  } else {
-    // noble / company
-    switch (season) {
-      case '봄':
-        return `서기 ${date.year}년 ${date.month}월 (봄): 기사단을 이끌고 영지 경계와 봉건 장원을 순시하며 농민들의 봄 파종을 독려했습니다.`;
-      case '여름':
-        return `서기 ${date.year}년 ${date.month}월 (여름): 성채 연병장에서 수비대 훈련을 사열하고 가신들과 함께 영지 수리 및 성벽 보수를 점검했습니다.`;
-      case '가을':
-        return `서기 ${date.year}년 ${date.month}월 (가을): 장원 관리관들로부터 가을 조세 수납 장부를 보고받고 국고와 군량 창고를 충실히 채웠습니다.`;
-      case '겨울':
-        return `서기 ${date.year}년 ${date.month}월 (겨울): 성채 홀의 거대한 벽난로 앞에 모여 가신단과 온기를 나누며 새해의 영지 경영 계획을 논의했습니다.`;
-    }
   }
 }
 
@@ -565,128 +515,45 @@ export default function Home() {
         }
       }
 
-      // 월이 넘어갔을 때
+      // 월이 넘어갔을 때: 월간 효과는 processMonthlyTick 한 곳에서만 적용합니다.
       if (timeResult.monthsAdvanced > 0) {
         setGameDate(timeResult.newDate);
         const nextTurn = turn + timeResult.monthsAdvanced;
         setTurn(nextTurn);
 
-        // 연도 경과 시 캐릭터 나이 자동 가산
-        const nextPersonalInfo = { ...gameState.personalInfo };
-        if (timeResult.yearsAdvanced > 0) {
-          const currentAge = parseInt(gameState.personalInfo?.['나이'] || '16', 10);
-          const newAge = currentAge + timeResult.yearsAdvanced;
-          nextPersonalInfo['나이'] = String(newAge);
-          showQuickNotice(`🎂 세월이 흘러 ${newAge}세가 되었습니다!`);
-        }
+        const tick = processMonthlyTick({
+          state: gameState,
+          date: timeResult.newDate,
+          months: timeResult.monthsAdvanced,
+          years: timeResult.yearsAdvanced,
+          turn: nextTurn,
+          seenEventIds: seenEventIdsRef.current
+        });
 
-        // 월간 재정 수지 자동 정산 (범용 재산 가산)
-        const income = calculateTurnIncome(gameState);
-        const monthlyNet = income.netIncome * timeResult.monthsAdvanced;
-        const nextInventory = { ...(gameState.inventory || {}) };
-        const nextFactionState = gameState.factionState ? { ...gameState.factionState } : undefined;
+        if (tick.newAge) showQuickNotice(`🎂 세월이 흘러 ${tick.newAge}이(가) 되었습니다!`);
 
-        if (monthlyNet !== 0) {
-          const curWealthStr = (nextInventory['소지 화폐'] && nextInventory['소지 화폐'][0]) || '재산 10.0';
-          const match = curWealthStr.match(/([0-9]+(?:\.[0-9]+)?)/);
-          const oldWealth = match ? parseFloat(match[1]) : 10.0;
-          const newWealth = Math.max(0, Math.round((oldWealth + monthlyNet) * 10) / 10);
-          nextInventory['소지 화폐'] = [`재산 ${newWealth.toFixed(1)}`];
-          if (nextFactionState && nextFactionState['세력 재정']) {
-            nextFactionState['세력 재정'] = `재산 ${newWealth.toFixed(1)}`;
-          }
-        }
-
-        // 월간 이벤트 롤링
-        const rolledEvent = rollMonthlyEvent(gameState, nextTurn, seenEventIdsRef.current);
-        if (rolledEvent) {
-          seenEventIdsRef.current.add(rolledEvent.id);
-
-          // 2계층 사건 분기 판별 (대결단 vs 소결단)
-          const isMajor = rolledEvent.category === 'historical' || 
-                          rolledEvent.category === 'epidemic' || 
-                          rolledEvent.category === 'intrigue' || 
-                          rolledEvent.weight >= 400 || 
-                          rolledEvent.title.includes('징발') || 
-                          rolledEvent.title.includes('전쟁') || 
-                          rolledEvent.title.includes('위기');
-
-          const dilemmaChoices = rolledEvent.choices.map((c, idx) => ({
-            id: c.id,
-            type: `${idx + 1}번`,
-            text: c.text,
-            probability: c.probability,
-            groupType: c.groupType
-          }));
-
-          const eventNarrative = `【 ${isMajor ? '🚨 대결단' : '💬 일상 조우'}: ${rolledEvent.title} 】\n${rolledEvent.narrativeTemplate}${rolledEvent.dialogueSpeaker ? `\n\n${rolledEvent.dialogueSpeaker}: "${rolledEvent.dialogueText || ''}"` : ''}`;
-
-          if (isMajor) {
+        if (tick.event) {
+          seenEventIdsRef.current.add(tick.event.id);
+          if (tick.major) {
             // 대결단: 시간 완전 정지
             setIsPaused(true);
             setIsMinorEvent(false);
             setMinorCountdown(0);
-            showQuickNotice(`🚨 중요 대결단 발생: [${rolledEvent.title}] (시간 정지)`);
+            showQuickNotice(`🚨 중요 대결단 발생: [${tick.event.title}] (시간 정지)`);
           } else {
             // 소결단: 시간 흐름 유지 + 25초 카운트다운
             setIsMinorEvent(true);
             setMinorCountdown(25.0);
-            showQuickNotice(`💬 일상 조우 발생: [${rolledEvent.title}] (흐르는 시간 속 선택)`);
+            showQuickNotice(`💬 일상 조우 발생: [${tick.event.title}] (흐르는 시간 속 선택)`);
           }
-
-          setGameState(prev => {
-            if (!prev) return prev;
-            const loc = parseDateLocation(prev.dateLocation).location;
-            const chronicleEntry: ChronicleItem = {
-              turn: nextTurn,
-              dateLocation: formatDateLocation(timeResult.newDate, loc),
-              action: `${isMajor ? '대결단' : '일상'}: ${rolledEvent.title}`,
-              result: '결단 대기',
-              summary: rolledEvent.narrativeTemplate.slice(0, 90) + '...',
-              narrative: eventNarrative,
-              kind: isMajor ? 'major' : 'minor',
-              historicalTag: rolledEvent.historicalTag
-            };
-            return {
-              ...prev,
-              personalInfo: nextPersonalInfo,
-              inventory: nextInventory,
-              factionState: nextFactionState || prev.factionState,
-              dateLocation: formatDateLocation(timeResult.newDate, loc, nextTurn),
-              narrative: eventNarrative,
-              choices: dilemmaChoices,
-              historicalTag: rolledEvent.historicalTag || prev.historicalTag,
-              chronicle: [...(prev.chronicle || []), chronicleEntry]
-            };
-          });
-        } else {
-          // 일반 사건 (평온한 계절 서술 로그 누적)
-          const archetype = detectPlayerArchetype(gameState);
-          const ambientLog = getAmbientMonthlyText(archetype, timeResult.newDate);
-          setGameState(prev => {
-            if (!prev) return prev;
-            const loc = parseDateLocation(prev.dateLocation).location;
-            const chronicleEntry: ChronicleItem = {
-              turn: nextTurn,
-              dateLocation: formatDateLocation(timeResult.newDate, loc),
-              action: `일상 연대기 (${timeResult.newDate.month}월 ${timeResult.newDate.season})`,
-              result: '평온',
-              summary: ambientLog,
-              narrative: ambientLog,
-              kind: 'ambient'
-            };
-            return {
-              ...prev,
-              personalInfo: nextPersonalInfo,
-              inventory: nextInventory,
-              factionState: nextFactionState || prev.factionState,
-              dateLocation: formatDateLocation(timeResult.newDate, loc, nextTurn),
-              narrative: ambientLog,
-              choices: [],
-              chronicle: [...(prev.chronicle || []), chronicleEntry]
-            };
-          });
         }
+
+        // 같은 틱에 공사 완공 등 다른 갱신이 있었을 수 있으므로 최신 상태 위에 바뀐 부분만 합칩니다.
+        setGameState(prev => prev && {
+          ...prev,
+          ...tick.patch,
+          chronicle: tick.chronicleEntry ? [...(prev.chronicle || []), tick.chronicleEntry] : prev.chronicle
+        });
       }
     }, 1000);
 
@@ -844,17 +711,30 @@ export default function Home() {
     if (!gameState || loading) return;
     let currDate = { ...gameDate };
     let currTurn = turn;
-    let triggeredEvent: any = null;
+    let currState = gameState;
+    let triggered: ReturnType<typeof processMonthlyTick> | null = null;
 
+    // 한 달씩 넘기며 월간 효과를 적용하고, 사건이 생기면 그 달에서 멈춥니다.
     for (let m = 0; m < 3; m++) {
       const timeResult = advanceGameTime(currDate, 60, 1, 0);
       currDate = timeResult.newDate;
       currTurn += 1;
 
-      const rolled = rollMonthlyEvent(gameState, currTurn, seenEventIdsRef.current);
-      if (rolled) {
-        triggeredEvent = rolled;
-        seenEventIdsRef.current.add(rolled.id);
+      const tick = processMonthlyTick({
+        state: currState,
+        date: currDate,
+        months: 1,
+        years: timeResult.yearsAdvanced,
+        turn: currTurn,
+        seenEventIds: seenEventIdsRef.current,
+        quiet: true
+      });
+      currState = tick.state;
+      if (tick.newAge) showQuickNotice(`🎂 세월이 흘러 ${tick.newAge}이(가) 되었습니다!`);
+
+      if (tick.event) {
+        seenEventIdsRef.current.add(tick.event.id);
+        triggered = tick;
         break;
       }
     }
@@ -862,79 +742,36 @@ export default function Home() {
     setGameDate(currDate);
     setTurn(currTurn);
 
-    if (triggeredEvent) {
-      const isMajor = triggeredEvent.category === 'historical' || 
-                      triggeredEvent.category === 'epidemic' || 
-                      triggeredEvent.category === 'intrigue' || 
-                      triggeredEvent.weight >= 400 || 
-                      triggeredEvent.title.includes('징발') || 
-                      triggeredEvent.title.includes('전쟁') || 
-                      triggeredEvent.title.includes('위기');
-
-      if (isMajor) {
+    if (triggered?.event) {
+      if (triggered.major) {
         setIsPaused(true);
         setIsMinorEvent(false);
         setMinorCountdown(0);
-        showQuickNotice(`🚨 중요 대결단 발생: [${triggeredEvent.title}] (시간 정지)`);
+        showQuickNotice(`🚨 중요 대결단 발생: [${triggered.event.title}] (시간 정지)`);
       } else {
         setIsMinorEvent(true);
         setMinorCountdown(25.0);
-        showQuickNotice(`💬 일상 조우 발생: [${triggeredEvent.title}] (흐르는 시간 속 선택)`);
+        showQuickNotice(`💬 일상 조우 발생: [${triggered.event.title}] (흐르는 시간 속 선택)`);
       }
-
-      const eventNarrative = `【 ${isMajor ? '🚨 대결단' : '💬 일상 조우'}: ${triggeredEvent.title} 】\n${triggeredEvent.narrativeTemplate}${triggeredEvent.dialogueSpeaker ? `\n\n${triggeredEvent.dialogueSpeaker}: "${triggeredEvent.dialogueText || ''}"` : ''}`;
-      const dilemmaChoices = triggeredEvent.choices.map((c: any, idx: number) => ({
-        id: c.id,
-        type: `${idx + 1}번`,
-        text: c.text,
-        probability: c.probability,
-        groupType: c.groupType
-      }));
-
-      setGameState(prev => {
-        if (!prev) return prev;
-        const loc = parseDateLocation(prev.dateLocation).location;
-        const chronicleEntry: ChronicleItem = {
-          turn: currTurn,
-          dateLocation: formatDateLocation(currDate, loc),
-          action: `${isMajor ? '대결단' : '일상'}: ${triggeredEvent.title}`,
-          result: '결단 대기',
-          summary: triggeredEvent.narrativeTemplate.slice(0, 90) + '...',
-          narrative: eventNarrative,
-          kind: isMajor ? 'major' : 'minor',
-          historicalTag: triggeredEvent.historicalTag
-        };
-        return {
-          ...prev,
-          dateLocation: formatDateLocation(currDate, loc, currTurn),
-          narrative: eventNarrative,
-          choices: dilemmaChoices,
-          historicalTag: triggeredEvent.historicalTag || prev.historicalTag,
-          chronicle: [...(prev.chronicle || []), chronicleEntry]
-        };
-      });
+      setGameState(currState);
     } else {
-      const archetype = detectPlayerArchetype(gameState);
-      const ambientLog = getAmbientMonthlyText(archetype, currDate);
-      setGameState(prev => {
-        if (!prev) return prev;
-        const loc = parseDateLocation(prev.dateLocation).location;
-        const chronicleEntry: ChronicleItem = {
-          turn: currTurn,
-          dateLocation: formatDateLocation(currDate, loc),
-          action: `계절 경과 (+3개월)`,
-          result: '평온',
-          summary: ambientLog,
-          narrative: ambientLog,
-          kind: 'ambient'
-        };
-        return {
-          ...prev,
-          dateLocation: formatDateLocation(currDate, loc, currTurn),
-          narrative: ambientLog,
-          choices: [],
-          chronicle: [...(prev.chronicle || []), chronicleEntry]
-        };
+      const ambientLog = ambientMonthlyText(detectPlayerArchetype(gameState), currDate);
+      const loc = parseDateLocation(currState.dateLocation).location;
+      const chronicleEntry: ChronicleItem = {
+        turn: currTurn,
+        dateLocation: formatDateLocation(currDate, loc),
+        action: `계절 경과 (+3개월)`,
+        result: '평온',
+        summary: ambientLog,
+        narrative: ambientLog,
+        kind: 'ambient'
+      };
+      setGameState({
+        ...currState,
+        dateLocation: formatDateLocation(currDate, loc, currTurn),
+        narrative: ambientLog,
+        choices: [],
+        chronicle: [...(currState.chronicle || []), chronicleEntry]
       });
       showQuickNotice(`⏩ 3개월의 세월이 평온하게 흘렀습니다.`);
     }
