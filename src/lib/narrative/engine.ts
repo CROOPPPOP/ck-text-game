@@ -1,4 +1,4 @@
-import { createRng, hashSeed } from './rng';
+import { createRng, hashSeed } from '../random';
 import { fillTemplate, TemplateVars } from './korean';
 
 /**

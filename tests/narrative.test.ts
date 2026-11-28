@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compose, createMemory, Fragment, Grammar, MEMORY_LIMIT } from '../src/lib/narrative/engine';
 import { extractVars, fillTemplate, josa } from '../src/lib/narrative/korean';
-import { createRng, hashSeed } from '../src/lib/narrative/rng';
+import { createRng, hashSeed } from '../src/lib/random';
 import { dialogueTags, intentOf, opinionBand, registerOf, traitTags } from '../src/lib/narrative/tags';
 import { composeBattleDispatch, composeDialogue, composeLetter } from '../src/lib/narrative';
 import { BATTLE_GRAMMAR, BATTLE_VARS } from '../src/lib/narrative/content/battle';

@@ -6,6 +6,7 @@
 
 import { Province, TerrainType } from './mapData';
 import { BattleDispatchContext } from './chronicler';
+import { gameRandom } from '../random';
 
 export interface Army {
   id: string;
@@ -62,7 +63,7 @@ export function raiseLevies(
 
   return {
     id: `army_${province.id}_${Date.now()}`,
-    name: `${province.name} 제${Math.floor(Math.random() * 3) + 1}군단`,
+    name: `${province.name} 제${Math.floor(gameRandom() * 3) + 1}군단`,
     commander: commanderName,
     ownerRealm: province.realmName,
     isPlayer,
@@ -120,8 +121,8 @@ export function resolveFieldBattle(
   if (province.terrain === '습지') terrainDefenseBonus = 1.15;
 
   // 주사위 롤 (85% ~ 115%)
-  const attackRoll = 0.85 + Math.random() * 0.3;
-  const defenseRoll = 0.85 + Math.random() * 0.3;
+  const attackRoll = 0.85 + gameRandom() * 0.3;
+  const defenseRoll = 0.85 + gameRandom() * 0.3;
 
   const attackerPower = attacker.troops * attackRoll;
   const defenderPower = defender.troops * terrainDefenseBonus * defenseRoll;

@@ -4,6 +4,17 @@ import { ParsedState, normalizeParsedState } from './parser';
 import { parseCKResources, detectPlayerArchetype } from './ckVisuals';
 import { sanitizeEstateState } from './estate';
 import { parsePopulationCount } from './populationEconomy';
+import { getGameRandomState, restoreGameRandomState } from './random';
+
+/** 세이브와 되돌리기 기록에 함께 넣는 런타임 상태(난수 상태 등). 같은 저장에서 불러오면 같은 결과가 나오게 합니다. */
+export function captureRuntimeState(): { _rngState: number } {
+  return { _rngState: getGameRandomState() };
+}
+
+/** 저장된 런타임 상태를 복원합니다. 예전 세이브처럼 값이 없으면 현재 상태를 그대로 둡니다. */
+export function restoreRuntimeState(saved: unknown): void {
+  if (saved && typeof saved === 'object') restoreGameRandomState((saved as { _rngState?: unknown })._rngState);
+}
 
 export interface SaveSlotData {
   id: string; // 'slot_1', 'slot_2', 'slot_3', 'slot_4', 'slot_5', 'autosave', 'quicksave'
@@ -111,7 +122,8 @@ export function saveToSlot(
     const stateToSave = {
       ...sanitizedState,
       _constructionQueue: constructionQueue,
-      _turn: turn
+      _turn: turn,
+      ...captureRuntimeState()
     };
     const metadata = createSlotMetadata(slotId, stateToSave, turn, customTitle);
     localStorage.setItem(`ck_slot_${slotId}`, JSON.stringify(metadata));
@@ -131,6 +143,7 @@ export function loadFromSlot(slotId: string): SaveSlotData | null {
     const parsed = JSON.parse(raw) as SaveSlotData;
     if (parsed && parsed.gameState) {
       parsed.gameState = normalizeParsedState(sanitizeEstateState(parsed.gameState));
+      restoreRuntimeState(parsed.gameState);
     }
     return parsed;
   } catch (err) {
@@ -229,7 +242,7 @@ export function pushUndoState(gameState: ParsedState, turn: number, construction
     const stack: any[] = raw ? JSON.parse(raw) : [];
     const sanitizedState = sanitizeEstateState(gameState);
     const snapshot = {
-      gameState: { ...sanitizedState, _constructionQueue: constructionQueue, _turn: turn },
+      gameState: { ...sanitizedState, _constructionQueue: constructionQueue, _turn: turn, ...captureRuntimeState() },
       turn,
       timestamp: Date.now()
     };
@@ -251,6 +264,7 @@ export function popUndoState(): { gameState: any; turn: number } | null {
     localStorage.setItem(UNDO_STACK_KEY, JSON.stringify(stack));
     if (item && item.gameState) {
       item.gameState = sanitizeEstateState(item.gameState);
+      restoreRuntimeState(item.gameState);
     }
     return item || null;
   } catch {

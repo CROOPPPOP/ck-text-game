@@ -1,5 +1,6 @@
 import { ParsedState } from '../parser';
 import { INTELLIGENCE_TRAITS, PHYSICAL_TRAITS, BEAUTY_TRAITS, FLAW_TRAITS, CongenitalTraitDef } from '../geneticEngine';
+import { gameRandom } from '../random';
 
 export interface GenesisCardData {
   name: string;
@@ -261,11 +262,11 @@ const COMMONER_CREEDS = [
 ];
 
 function getRandomElement<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
+  return arr[Math.floor(gameRandom() * arr.length)];
 }
 
 function getRandomInt(min: number, max: number): number {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
+  return Math.floor(gameRandom() * (max - min + 1)) + min;
 }
 
 /**
@@ -286,7 +287,7 @@ function pickRandomCongenitalTrait(): CongenitalTraitDef {
  */
 function pickRandomBirthTemplate(): BirthTemplate {
   const totalWeight = BIRTH_TEMPLATES.reduce((sum, t) => sum + t.weight, 0);
-  let randomVal = Math.random() * totalWeight;
+  let randomVal = gameRandom() * totalWeight;
 
   for (const t of BIRTH_TEMPLATES) {
     if (randomVal < t.weight) return t;
@@ -352,7 +353,7 @@ export function rollRandomBirth(): {
 } {
   const template = pickRandomBirthTemplate();
   const regionInfo = getRandomElement(HISTORICAL_REGIONS);
-  const gender: '남성' | '여성' = Math.random() < 0.65 ? '남성' : '여성';
+  const gender: '남성' | '여성' = gameRandom() < 0.65 ? '남성' : '여성';
   const nameList = gender === '남성' ? regionInfo.maleNames : regionInfo.femaleNames;
   const name = getRandomElement(nameList);
   const house = template.archetype === 'peasant' 

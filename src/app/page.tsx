@@ -29,6 +29,8 @@ import {
   loadUXSettings, 
   autoMigrateAndSanitizeStorage, 
   saveToSlot, 
+  captureRuntimeState, 
+  restoreRuntimeState, 
   UserUXSettings 
 } from '@/lib/saveManager';
 import { extractNumericValue, detectPlayerArchetype, PlayerArchetype, calculateTurnIncome } from '@/lib/ckVisuals';
@@ -295,6 +297,7 @@ export default function Home() {
     if (!savedAutoGame) return;
     setGameState(savedAutoGame.data);
     const autoData = savedAutoGame.data as any;
+    restoreRuntimeState(autoData);
     if (autoData._turn) setTurn(autoData._turn);
     if (autoData._constructionQueue) setConstructionQueue(autoData._constructionQueue);
     if (savedAutoGame.data.dateLocation) {
@@ -337,7 +340,7 @@ export default function Home() {
     setIsPaused(true);
 
     if (typeof window !== 'undefined') {
-      localStorage.setItem('ck_auto_save', JSON.stringify({ ...stateWithChronicle, _turn: 1, _constructionQueue: [] }));
+      localStorage.setItem('ck_auto_save', JSON.stringify({ ...stateWithChronicle, _turn: 1, _constructionQueue: [], ...captureRuntimeState() }));
     }
     showQuickNotice(`🎲 ${cardData.name} ${cardData.houseName} (${cardData.status})의 역사가 시작되었습니다!`);
   };
@@ -757,7 +760,7 @@ export default function Home() {
 
         saveToSlot('autosave', nextState, nextTurn, constructionQueue);
         if (typeof window !== 'undefined') {
-          localStorage.setItem('ck_auto_save', JSON.stringify({ ...nextState, _turn: nextTurn, _constructionQueue: constructionQueue }));
+          localStorage.setItem('ck_auto_save', JSON.stringify({ ...nextState, _turn: nextTurn, _constructionQueue: constructionQueue, ...captureRuntimeState() }));
         }
       } else if (resultData?.error) {
         alert("시뮬레이션 에러: " + resultData.error);

@@ -5,6 +5,7 @@ import { EPIDEMIC_EVENTS } from './epidemicEvents';
 import { COURT_EVENTS } from './courtEvents';
 import { REALM_EVENTS } from './realmEvents';
 import { HISTORICAL_TIMELINE_EVENTS } from './historicalTimelineEvents';
+import { gameRandom } from '../../random';
 
 export const ALL_GAME_EVENTS: EngineGameEvent[] = [
   ...HISTORICAL_TIMELINE_EVENTS,
@@ -37,13 +38,13 @@ export function rollEvent(state: ParsedState, turn: number = 1): EngineGameEvent
 
   // 2. 가중치(Weight) 합산 및 주사위 롤
   const totalWeight = availableEvents.reduce((acc, e) => acc + e.weight, 0);
-  let random = Math.random() * totalWeight;
+  let roll = gameRandom() * totalWeight;
 
   for (const event of availableEvents) {
-    if (random < event.weight) {
+    if (roll < event.weight) {
       return event;
     }
-    random -= event.weight;
+    roll -= event.weight;
   }
 
   return availableEvents[0];
@@ -78,17 +79,17 @@ export function rollMonthlyEvent(
   }
 
   // 2. 일반 다이내믹 이벤트는 월간 약 35% 확률로 발생 (너무 잦은 팝업 방지)
-  const shouldTrigger = Math.random() < 0.35;
+  const shouldTrigger = gameRandom() < 0.35;
   if (!shouldTrigger) return null;
 
   const totalWeight = availableEvents.reduce((acc, e) => acc + e.weight, 0);
-  let random = Math.random() * totalWeight;
+  let roll = gameRandom() * totalWeight;
 
   for (const event of availableEvents) {
-    if (random < event.weight) {
+    if (roll < event.weight) {
       return event;
     }
-    random -= event.weight;
+    roll -= event.weight;
   }
 
   return availableEvents[0];

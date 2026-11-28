@@ -6,6 +6,8 @@
  * - 멘델 유전 확률 및 티어 승급/상속 알고리즘
  */
 
+import { gameRandom } from './random';
+
 export type CongenitalCategory = 'intelligence' | 'physical' | 'beauty' | 'flaw' | 'bloodline';
 
 export interface CongenitalTraitDef {
@@ -367,7 +369,7 @@ export function inheritCongenitalTraits(
 
     if (aTier === 0 && bTier === 0) {
       // 양 부모 모두 없음: 1% 확률로 돌연변이 Lv.1 발현
-      if (Math.random() < 0.01 + bonusChance * 0.2) {
+      if (gameRandom() < 0.01 + bonusChance * 0.2) {
         resultTraits.push(list[0].name);
       }
       return;
@@ -378,7 +380,7 @@ export function inheritCongenitalTraits(
 
     if (minTier > 0) {
       // 양 부모 모두 보유: 고확률 상속 및 티어 승급(Upgrade) 기회
-      const roll = Math.random();
+      const roll = gameRandom();
       if (maxTier === 3 && minTier >= 2) {
         // 최고 등급 유지 확률 85%
         resultTraits.push(list[2].name);
@@ -392,7 +394,7 @@ export function inheritCongenitalTraits(
       }
     } else {
       // 한 부모만 보유: 50% 확률 상속
-      const inheritRoll = Math.random();
+      const inheritRoll = gameRandom();
       if (inheritRoll < 0.50 + bonusChance) {
         resultTraits.push(list[maxTier - 1].name);
       }
