@@ -35,7 +35,8 @@ The older top level `test_*.ts` and `test_*.mjs` files are historical scenario s
 - `src/lib/characterRelations.ts`, `src/lib/factionRelations.ts`: character agendas and faction hostility.
 - `src/lib/geneticEngine.ts`, `src/lib/engine/genesisEngine.ts`, `src/lib/statusPromotion.ts`: inheritance, character generation, and social advancement.
 - `src/lib/saveManager.ts`: local save slots, autosaves, undo state, and settings.
-- `src/app/api/`: optional Gemini game, chronicler, recommendation, and validation endpoints.
+- `src/lib/narrative/`: local, fragment based narrative engine (seeded RNG, Korean particle handling, tag weighted fragment picker with repeat memory). Content lives in `content/` and is used as the offline fallback for dialogue, diplomatic letters, and battle dispatches.
+- `src/app/api/chronicler`: optional Gemini narration endpoint. The game itself does not depend on it.
 
 ## Gemini key handling
 
