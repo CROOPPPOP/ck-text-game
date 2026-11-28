@@ -1,4 +1,4 @@
-import { composeBattleDispatch, composeDialogue, composeLetter } from '../narrative';
+import { composeBattleDispatch, composeDialogueResult, composeLetter, DialogueResult } from '../narrative';
 
 /**
  * 서관(Chronicler) 모듈
@@ -44,8 +44,8 @@ export interface BattleDispatchContext {
 }
 
 /** 인물(NPC)과의 대화 / 서신 교환 서사 */
-export function requestCharacterDialogue(context: CharacterDialogueContext): string {
-  return composeDialogue(context);
+export function requestCharacterDialogue(context: CharacterDialogueContext): DialogueResult {
+  return composeDialogueResult(context);
 }
 
 /** 공식 외교 서한 및 선전포고문 */

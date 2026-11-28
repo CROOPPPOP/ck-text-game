@@ -88,7 +88,7 @@ export default function CKCharacterDialogueModal({
 
     try {
       // 로컬 서사 엔진 호출
-      const aiReply = requestCharacterDialogue({
+      const reply = requestCharacterDialogue({
         playerRuler: playerRulerName,
         playerTitle: playerRulerTitle,
         characterName: character.name,
@@ -99,13 +99,14 @@ export default function CKCharacterDialogueModal({
         dateLocation: currentDateStr,
         context: `${character.realm}의 ${character.title}와 대좌 중.`
       });
+      const aiReply = reply.text;
 
-      // 대화 감정 분석에 따른 호감도 변동 (간단한 키워드 판정)
+      // 호감도 변동은 NPC가 드러낸 태도(sentiment)로 정합니다. 문장 속 단어를 읽지 않습니다.
       const sentimentSeed = Array.from(aiReply).reduce((sum, character) => sum + character.charCodeAt(0), currentOpinion);
       let delta = 0;
-      if (/존중|기쁨|감사|충성|환영|동의|기꺼이/.test(aiReply)) {
+      if (reply.sentiment === 'positive') {
         delta = sentimentSeed % 5 + 3; // +3 ~ +7
-      } else if (/불쾌|의구심|경계|거절|모욕|위협/.test(aiReply)) {
+      } else if (reply.sentiment === 'negative') {
         delta = -(sentimentSeed % 6 + 4); // -4 ~ -9
       } else {
         delta = sentimentSeed % 2 === 0 ? 2 : -2;

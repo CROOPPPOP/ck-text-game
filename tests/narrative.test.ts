@@ -1,20 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compose, createMemory, Fragment, Grammar, MEMORY_LIMIT } from '../src/lib/narrative/engine';
-import { extractVars, fillTemplate, josa } from '../src/lib/narrative/korean';
+import { extractSpins, extractVars, fillTemplate, josa } from '../src/lib/narrative/korean';
 import { createRng, hashSeed } from '../src/lib/random';
 import { dialogueTags, intentOf, opinionBand, registerOf, traitTags } from '../src/lib/narrative/tags';
-import { composeBattleDispatch, composeDialogue, composeLetter } from '../src/lib/narrative';
+import {
+  composeBattleDispatch, composeDialogue, composeDialogueResult, composeLetter,
+  createMemory as createNarrativeMemory, exportNarrativeMemory, importNarrativeMemory,
+} from '../src/lib/narrative';
 import { BATTLE_GRAMMAR, BATTLE_VARS } from '../src/lib/narrative/content/battle';
 import { DIALOGUE_GRAMMAR, DIALOGUE_VARS } from '../src/lib/narrative/content/dialogue';
 import { LETTER_GRAMMAR, LETTER_VARS } from '../src/lib/narrative/content/letter';
-
-// CKCharacterDialogueModal이 응답 전체에서 호감도 변동을 판정할 때 쓰는 키워드와 같아야 합니다.
-const POSITIVE = /존중|기쁨|감사|충성|환영|동의|기꺼이/;
-const NEGATIVE = /불쾌|의구심|경계|거절|모욕|위협/;
-
-const sentimentOf = (text: string): 'positive' | 'negative' | 'neutral' =>
-  POSITIVE.test(text) ? 'positive' : NEGATIVE.test(text) ? 'negative' : 'neutral';
 
 const bandSentiment: Record<string, 'positive' | 'negative' | 'neutral'> = {
   devoted: 'positive', warm: 'positive', neutral: 'neutral', cold: 'negative', hostile: 'negative',
@@ -136,7 +132,10 @@ test('tag helpers map game data onto narrative tags', () => {
   assert.equal(intentOf('금화를 하사한다'), 'gift');
   assert.equal(intentOf('그를 협박한다'), 'threat');
   assert.equal(intentOf('영지 상황이 어떠한가?'), 'inquiry');
-  assert.equal(intentOf('안녕'), 'general');
+  assert.equal(intentOf('안녕하신가?'), 'greeting');
+  assert.equal(intentOf('폐하의 의견을 묻고 싶소'), 'advice');
+  assert.equal(intentOf('은밀히 할 말이 있소'), 'secret');
+  assert.equal(intentOf('그냥 둘러본다'), 'general');
 });
 
 // ── 콘텐츠 무결성 ──
@@ -172,27 +171,17 @@ test('every recipe step names an existing slot', () => {
   }
 });
 
-test('dialogue lines all declare an opinion band and carry a matching sentiment keyword', () => {
+test('every dialogue line declares opinion bands that share one sentiment', () => {
   for (const fragment of DIALOGUE_GRAMMAR.slots.line) {
     const bands = fragment.when?.opinion ?? [];
     assert.ok(bands.length > 0, `${fragment.id} must declare opinion bands`);
     const sentiments = new Set(bands.map(band => bandSentiment[band]));
     assert.equal(sentiments.size, 1, `${fragment.id} mixes sentiments across bands`);
-    assert.equal(sentimentOf(fragment.text), [...sentiments][0], `${fragment.id} sentiment keywords do not match its bands: ${fragment.text}`);
-  }
-});
-
-test('non-line dialogue slots never contain sentiment keywords', () => {
-  for (const [slot, fragments] of Object.entries(DIALOGUE_GRAMMAR.slots)) {
-    if (slot === 'line') continue;
-    for (const fragment of fragments) {
-      assert.equal(sentimentOf(fragment.text), 'neutral', `${fragment.id} leaks a sentiment keyword: ${fragment.text}`);
-    }
   }
 });
 
 const BANDS = ['hostile', 'cold', 'neutral', 'warm', 'devoted'] as const;
-const INTENTS = ['request', 'threat', 'gift', 'proposal', 'inquiry', 'praise', 'general'] as const;
+const INTENTS = ['request', 'threat', 'gift', 'proposal', 'inquiry', 'praise', 'advice', 'greeting', 'secret', 'general'] as const;
 
 test('dialogue has at least one line for every band and intent combination', () => {
   for (const band of BANDS) {
@@ -207,18 +196,18 @@ test('dialogue has at least one line for every band and intent combination', () 
 
 const PERSONALITIES = ['', '야심가', '겁쟁이, 소심함', '독실한 신자', '탐욕스러움', '자존심 강함', '교활함', '정직함', '잔혹함', '자비로움', '용맹함'];
 const ROLES = ['시종장', '대주교', '상단 행수', '기사단장', '궁정 학자'];
-const ACTIONS = ['영지 상황을 묻는다', '병력을 보내 달라 부탁한다', '그를 협박한다', '금화를 하사한다', '청혼한다', '공을 치하한다', '그냥 둘러본다'];
+const ACTIONS = ['영지 상황을 묻는다', '병력을 보내 달라 부탁한다', '그를 협박한다', '금화를 하사한다', '청혼한다', '공을 치하한다', '의견을 구한다', '문안 인사를 건넨다', '은밀히 할 말이 있다', '그냥 둘러본다'];
 const OPINIONS = [5, 30, 50, 70, 90];
 const DATES = ['1066년 1월 3일 (겨울)', '1066년 4월 3일 (봄)', '1066년 7월 3일 (여름)', '1066년 10월 3일 (가을)', '날짜 불명'];
 
-test('dialogue output has no unfilled placeholders and matches the opinion sentiment', () => {
+test('dialogue output has no unfilled placeholders and reports the matching sentiment', () => {
   let count = 0;
   for (const personality of PERSONALITIES) {
     for (const characterRole of ROLES) {
       for (const playerAction of ACTIONS) {
         for (const opinion of OPINIONS) {
           const dateLocation = DATES[count % DATES.length];
-          const text = composeDialogue(
+          const { text, sentiment } = composeDialogueResult(
             { playerRuler: '윌리엄', playerTitle: '공작', characterName: '요한', characterRole, personality, opinion, playerAction, dateLocation },
             { seed: count, memory: createMemory() }
           );
@@ -226,7 +215,7 @@ test('dialogue output has no unfilled placeholders and matches the opinion senti
           assert.ok(text.length > 0);
           assert.doesNotMatch(text, /[{}]|undefined|null/, text);
           assert.doesNotMatch(text, /\s{2,}(?!\n)/, text);
-          assert.equal(sentimentOf(text), bandSentiment[opinionBand(opinion)], `${opinion}: ${text}`);
+          assert.equal(sentiment, bandSentiment[opinionBand(opinion)], `${opinion}: ${text}`);
         }
       }
     }
@@ -238,7 +227,7 @@ test('repeated identical dialogue input yields varied text', () => {
   const input = { playerRuler: '윌리엄', playerTitle: '공작', characterName: '요한', characterRole: '시종장', personality: '야심가', opinion: 70, playerAction: '부탁한다', dateLocation: '1066년 1월 3일 (겨울)' };
   const memory = createMemory();
   const outputs = Array.from({ length: 30 }, () => composeDialogue(input, { memory }));
-  assert.ok(new Set(outputs).size >= 25, `only ${new Set(outputs).size}/30 distinct`);
+  assert.ok(new Set(outputs).size >= 28, `only ${new Set(outputs).size}/30 distinct`);
   for (let i = 1; i < outputs.length; i++) assert.notEqual(outputs[i], outputs[i - 1]);
 });
 
@@ -290,5 +279,71 @@ test('battle dispatches cover every outcome and terrain without leftovers', () =
         }
       }
     }
+  }
+});
+
+// ── 문구 변주 {~a|b} ──
+
+test('inline spins pick one option with the rng and the first without it', () => {
+  assert.equal(fillTemplate('{~가|나|다}', {}), '가');
+  const seen = new Set<string>();
+  for (let seed = 0; seed < 40; seed++) seen.add(fillTemplate('{~가|나|다}', {}, createRng(seed)));
+  assert.deepEqual([...seen].sort(), ['가', '나', '다']);
+  assert.equal(fillTemplate('{name|은/는} {~조용히|천천히} 갔다', { name: '마리아' }, createRng(1)).startsWith('마리아는 '), true);
+  assert.deepEqual(extractSpins('a {~x|y} b {~z|w|v}'), [['x', 'y'], ['z', 'w', 'v']]);
+});
+
+test('spin options are never empty and never contain variables', () => {
+  for (const [grammar] of grammars) {
+    for (const fragment of Object.values(grammar.slots).flat()) {
+      for (const options of extractSpins(fragment.text)) {
+        assert.ok(options.length >= 2, `${fragment.id} has a spin with a single option`);
+        for (const option of options) {
+          assert.ok(option.trim().length > 0, `${fragment.id} has an empty spin option`);
+          assert.doesNotMatch(option, /[{}]/, `${fragment.id} nests braces inside a spin`);
+        }
+      }
+    }
+  }
+});
+
+test('fragment text is clean prose', () => {
+  for (const [grammar] of grammars) {
+    for (const fragment of Object.values(grammar.slots).flat()) {
+      assert.equal(fragment.text, fragment.text.trim(), `${fragment.id} has surrounding whitespace`);
+      assert.doesNotMatch(fragment.text, / {2,}/, `${fragment.id} has a double space`);
+      assert.doesNotMatch(fragment.text, /\{[^}]*$|^[^{]*\}/, `${fragment.id} has an unbalanced brace`);
+    }
+  }
+});
+
+// ── 기억의 저장과 복원 ──
+
+test('narrative memory survives export and import and keeps the output stream identical', () => {
+  const input = { playerRuler: '윌리엄', playerTitle: '공작', characterName: '요한', characterRole: '시종장', personality: '야심가', opinion: 50, playerAction: '부탁한다', dateLocation: '1066년 1월 3일 (겨울)' };
+  importNarrativeMemory({ dialogue: createNarrativeMemory(), letter: createNarrativeMemory(), battle: createNarrativeMemory() });
+  for (let i = 0; i < 5; i++) composeDialogue(input);
+  const snapshot = JSON.parse(JSON.stringify(exportNarrativeMemory()));
+  const expected = Array.from({ length: 4 }, () => composeDialogue(input));
+
+  importNarrativeMemory({ dialogue: createNarrativeMemory(), letter: createNarrativeMemory(), battle: createNarrativeMemory() });
+  assert.equal(importNarrativeMemory(snapshot), true);
+  assert.deepEqual(Array.from({ length: 4 }, () => composeDialogue(input)), expected);
+});
+
+test('importNarrativeMemory rejects malformed data without changing anything', () => {
+  importNarrativeMemory({ dialogue: createNarrativeMemory(), letter: createNarrativeMemory(), battle: createNarrativeMemory() });
+  const good = { recent: ['a'], counter: 1 };
+  const before = JSON.stringify(exportNarrativeMemory());
+  for (const bad of [
+    undefined, null, 'x', {},
+    { dialogue: good, letter: good },
+    { dialogue: good, letter: good, battle: { recent: 'a', counter: 1 } },
+    { dialogue: good, letter: good, battle: { recent: [1], counter: 1 } },
+    { dialogue: good, letter: good, battle: { recent: [], counter: -1 } },
+    { dialogue: good, letter: good, battle: { recent: new Array(500).fill('a'), counter: 1 } },
+  ]) {
+    assert.equal(importNarrativeMemory(bad), false);
+    assert.equal(JSON.stringify(exportNarrativeMemory()), before);
   }
 });

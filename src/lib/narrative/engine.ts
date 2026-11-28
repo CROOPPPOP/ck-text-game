@@ -128,7 +128,7 @@ export function compose(grammar: Grammar, input: ComposeInput, options: ComposeO
   }
 
   const text = chosen
-    .map(f => fillTemplate(f.text, input.vars).trim())
+    .map(f => fillTemplate(f.text, input.vars, rng).trim())
     .filter(Boolean)
     .join(recipe.join ?? '\n');
 

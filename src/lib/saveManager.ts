@@ -5,15 +5,19 @@ import { parseCKResources, detectPlayerArchetype } from './ckVisuals';
 import { sanitizeEstateState } from './estate';
 import { parsePopulationCount } from './populationEconomy';
 import { getGameRandomState, restoreGameRandomState } from './random';
+import { exportNarrativeMemory, importNarrativeMemory, NarrativeMemorySnapshot } from './narrative';
 
-/** 세이브와 되돌리기 기록에 함께 넣는 런타임 상태(난수 상태 등). 같은 저장에서 불러오면 같은 결과가 나오게 합니다. */
-export function captureRuntimeState(): { _rngState: number } {
-  return { _rngState: getGameRandomState() };
+/** 세이브와 되돌리기 기록에 함께 넣는 런타임 상태(난수 상태, 서사 기억). 같은 저장에서 불러오면 같은 결과가 나오게 합니다. */
+export function captureRuntimeState(): { _rngState: number; _narrativeMemory: NarrativeMemorySnapshot } {
+  return { _rngState: getGameRandomState(), _narrativeMemory: exportNarrativeMemory() };
 }
 
 /** 저장된 런타임 상태를 복원합니다. 예전 세이브처럼 값이 없으면 현재 상태를 그대로 둡니다. */
 export function restoreRuntimeState(saved: unknown): void {
-  if (saved && typeof saved === 'object') restoreGameRandomState((saved as { _rngState?: unknown })._rngState);
+  if (!saved || typeof saved !== 'object') return;
+  const { _rngState, _narrativeMemory } = saved as { _rngState?: unknown; _narrativeMemory?: unknown };
+  restoreGameRandomState(_rngState);
+  importNarrativeMemory(_narrativeMemory);
 }
 
 export interface SaveSlotData {

@@ -14,6 +14,10 @@ const seal: Fragment[] = [
   { id: 'ltr.seal.crest', text: '{senderRealm}의 문장이 선명히 찍힌 양피지 두루마리가 {recipientRealm}의 궁정 문을 넘었습니다.' },
   { id: 'ltr.seal.war', when: { tone: ['war'] }, text: '검은 끈으로 묶인 서한이 {recipientRealm}의 성문 앞에서 조용히 인도되었습니다.' },
   { id: 'ltr.seal.amity', when: { tone: ['amity', 'peace'] }, text: '흰 리본으로 맨 서한이 {recipientRealm}의 궁정에 정중히 전달되었습니다.' },
+  { id: 'ltr.seal.rain', text: '비에 젖은 두루마리가 가죽 통에 담겨 {recipientRealm}의 궁정에 도착했습니다.' },
+  { id: 'ltr.seal.herald', text: '{senderRealm}의 전령관이 나팔을 불며 {recipient}에게 정식 서한을 전했습니다.' },
+  { id: 'ltr.seal.dawn', text: '새벽녘 {recipientRealm}의 성문이 열리자 {senderRealm}의 전령이 서한을 들고 들어섰습니다.' },
+  { id: 'ltr.seal.scribe', text: '필경사의 단정한 글씨로 쓰인 서한이 {recipientRealm}의 궁정에 전달되었습니다.' },
 ];
 
 const header: Fragment[] = [
@@ -30,6 +34,10 @@ const salutation: Fragment[] = [
   { id: 'ltr.salute.peace.2', when: { tone: ['peace'] }, text: '“{recipient}에게 전한다. 칼을 거두고 말로 매듭짓자는 청이다.”' },
   { id: 'ltr.salute.neutral.1', when: { tone: ['neutral'] }, text: '“{recipient}에게 삼가 이 서한을 올린다.”' },
   { id: 'ltr.salute.neutral.2', when: { tone: ['neutral'] }, text: '“{recipientRealm}의 {recipient}에게 {senderRealm}의 이름으로 글을 보낸다.”' },
+  { id: 'ltr.salute.war.3', when: { tone: ['war'] }, text: '“{recipient}는 들으라. {senderRealm}의 인내는 오늘로 끝났다.”' },
+  { id: 'ltr.salute.amity.3', when: { tone: ['amity'] }, text: '“{recipient}에게 이웃의 정으로 인사를 올린다.”' },
+  { id: 'ltr.salute.peace.3', when: { tone: ['peace'] }, text: '“{recipient}에게. 서로의 땅이 더 황폐해지기 전에 이 글을 보낸다.”' },
+  { id: 'ltr.salute.neutral.3', when: { tone: ['neutral'] }, text: '“{recipientRealm}의 {recipient}에게 격식에 맞춰 글월을 올린다.”' },
 ];
 
 const body: Fragment[] = [
@@ -41,12 +49,19 @@ const body: Fragment[] = [
   { id: 'ltr.body.peace.2', when: { tone: ['peace'] }, text: '“서한의 용건은 다음과 같다. {actionName}. {actionDesc}. 오래 끌수록 양측의 손실만 커질 뿐이다.”' },
   { id: 'ltr.body.neutral.1', when: { tone: ['neutral'] }, text: '“서한의 용건은 다음과 같다. {actionName}. {actionDesc}.”' },
   { id: 'ltr.body.neutral.2', when: { tone: ['neutral'] }, text: '“{actionName}의 건으로 글을 올린다. {actionDesc}.”' },
+  { id: 'ltr.body.war.3', when: { tone: ['war'] }, text: '“{senderRealm}은 {actionName}의 뜻을 공식으로 알린다. {actionDesc}. 답이 늦으면 군기가 대신 응답할 것이다.”' },
+  { id: 'ltr.body.amity.3', when: { tone: ['amity'] }, text: '“{actionName}. {actionDesc}. 이 뜻이 {recipientRealm}에도 닿기를 바란다.”' },
+  { id: 'ltr.body.peace.3', when: { tone: ['peace'] }, text: '“{senderRealm}은 {actionName}의 뜻을 전한다. {actionDesc}. 조건은 만나서 정하자.”' },
+  { id: 'ltr.body.neutral.3', when: { tone: ['neutral'] }, text: '“먼저 용건을 밝힌다. {actionName}. {actionDesc}. 검토를 청한다.”' },
 ];
 
 const casus: Fragment[] = [
   { id: 'ltr.casus.war.1', when: { casus: ['yes'], tone: ['war'] }, text: '“본인의 주장은 {casusBelli}에 기반한 것이며, 이는 누구도 부인할 수 없는 정당한 권리이다.”' },
   { id: 'ltr.casus.war.2', when: { casus: ['yes'], tone: ['war'] }, text: '“명분은 분명하다. {casusBelli}. 이를 외면하는 자는 스스로 불의를 택하는 것이다.”' },
   { id: 'ltr.casus.other', when: { casus: ['yes'] }, text: '“참고로 밝히니, 본인의 입장은 {casusBelli}에 근거한다.”' },
+  { id: 'ltr.casus.war.3', when: { casus: ['yes'], tone: ['war'] }, text: '“옛 문서와 증인들이 증명하듯, {casusBelli}. 본인은 이를 되찾고자 한다.”' },
+  { id: 'ltr.casus.other.2', when: { casus: ['yes'] }, text: '“입장을 덧붙이자면, {casusBelli}. 이 점은 변함이 없다.”' },
+  { id: 'ltr.casus.calm', when: { casus: ['yes'], tone: ['amity', 'peace'] }, text: '“{casusBelli}. 이 사실을 서로 인정한다면 대화는 한결 쉬울 것이다.”' },
 ];
 
 const closing: Fragment[] = [
@@ -57,6 +72,10 @@ const closing: Fragment[] = [
   { id: 'ltr.close.peace', when: { tone: ['peace'] }, text: '“피 흘리지 않는 아침이 오기를 바라며. — {sender}”' },
   { id: 'ltr.close.neutral.1', when: { tone: ['neutral'] }, text: '“삼가 회신을 청하며. — {sender}”' },
   { id: 'ltr.close.neutral.2', when: { tone: ['neutral'] }, text: '“신중한 검토를 바란다. — {sender}”' },
+  { id: 'ltr.close.war.3', when: { tone: ['war'] }, text: '“칼집에서 칼이 나오기 전에 답하라. — {sender}”' },
+  { id: 'ltr.close.amity.3', when: { tone: ['amity'] }, text: '“두 가문의 우정이 오래 이어지기를. — {sender}”' },
+  { id: 'ltr.close.peace.2', when: { tone: ['peace'] }, text: '“이 서한이 마지막 피를 막을 수 있기를. — {sender}”' },
+  { id: 'ltr.close.neutral.3', when: { tone: ['neutral'] }, text: '“회신은 {senderRealm}의 전령에게 맡기기 바란다. — {sender}”' },
 ];
 
 const reaction: Fragment[] = [
@@ -68,6 +87,10 @@ const reaction: Fragment[] = [
   { id: 'ltr.react.peace.1', when: { tone: ['peace'] }, text: '낭독이 끝나자 오랜 전쟁에 지친 신하들 사이에서 낮은 한숨이 새어 나왔습니다.' },
   { id: 'ltr.react.peace.2', when: { tone: ['peace'] }, text: '{recipient|은/는} 오랫동안 서한을 내려다보다가 서기를 불렀습니다.' },
   { id: 'ltr.react.neutral', when: { tone: ['neutral'] }, text: '서한은 서기의 손을 거쳐 조용히 기록되었습니다.' },
+  { id: 'ltr.react.war.4', when: { tone: ['war'] }, text: '{recipientRealm}의 신하들이 서로의 얼굴을 살피며 말을 잃었습니다.' },
+  { id: 'ltr.react.amity.3', when: { tone: ['amity'] }, text: '{recipient|은/는} 서한을 두 번 읽은 뒤 가볍게 고개를 끄덕였습니다.' },
+  { id: 'ltr.react.peace.3', when: { tone: ['peace'] }, text: '낭독이 끝나자 누군가 조용히 성호를 그었습니다.' },
+  { id: 'ltr.react.neutral.2', when: { tone: ['neutral'] }, text: '{recipient|은/는} 서한을 받아 든 채 서기에게 사본을 만들라 일렀습니다.' },
 ];
 
 export const LETTER_GRAMMAR: Grammar = {

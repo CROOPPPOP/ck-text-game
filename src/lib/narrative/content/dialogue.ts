@@ -6,11 +6,9 @@ import { Fragment, Grammar } from '../engine';
  * 변수: name(인물 이름), role(역할), ruler(플레이어 이름), title(플레이어 칭호)
  * 태그: trait, opinion(hostile|cold|neutral|warm|devoted), register, intent, season
  *
- * 주의: 호감도 변동은 응답 전체 문장의 키워드로 판정됩니다(CKCharacterDialogueModal).
- * 그래서 `line` 슬롯의 조각은 호감도 구간에 맞는 감정 키워드를 반드시 포함하고,
- * 그 밖의 슬롯은 감정 키워드를 쓰지 않습니다. 이 규칙은 tests/narrative.test.ts가 검사합니다.
- *   긍정: 존중 기쁨 감사 충성 환영 동의 기꺼이
- *   부정: 불쾌 의구심 경계 거절 모욕 위협
+ * 호감도 변동은 문장 속 단어가 아니라 호감도 구간(opinion)에서 정해집니다(composeDialogueResult의 sentiment).
+ * 그래서 `line` 조각은 반드시 opinion 구간을 지정해야 하고, 한 조각의 구간들은 같은 태도(긍정/중립/부정)여야 합니다.
+ * 문구 변주는 {~가|나|다} 표기를 씁니다(보기 안에는 변수를 쓰지 않습니다). 규칙은 tests/narrative.test.ts가 검사합니다.
  */
 
 const POSITIVE = ['warm', 'devoted'];
@@ -28,6 +26,12 @@ const scene: Fragment[] = [
   { id: 'dlg.scene.dusk', text: '해 질 녘의 긴 그림자가 바닥에 드리운 방에서 {name|이/가}({role}) 기다리고 있었습니다.' },
   { id: 'dlg.scene.quiet', text: '궁정의 소음이 잦아든 뒤, {name|이/가}({role}) 조용히 다가섰습니다.' },
   { id: 'dlg.scene.gallery', text: '회랑의 발소리가 멎고, {name|이/가}({role}) 군주 앞에 섰습니다.' },
+  { id: 'dlg.scene.rain', text: '창밖에서 빗소리가 잦아드는 사이, {name|이/가}({role}) 젖은 망토를 털며 들어섰습니다.' },
+  { id: 'dlg.scene.torch', text: '횃불이 긴 그림자를 늘어뜨린 복도를 지나 {name|이/가}({role}) 접견실에 닿았습니다.' },
+  { id: 'dlg.scene.morning', text: '이른 아침 햇살이 {~채색 유리|높은 창}을 넘어오는 시각, {name|이/가}({role}) 문턱을 넘었습니다.' },
+  { id: 'dlg.scene.banquet', text: '연회의 소란이 한 차례 지나간 뒤, {name|이/가}({role}) 조용히 군주 곁으로 다가왔습니다.' },
+  { id: 'dlg.scene.garden', text: '회랑을 거닐던 군주 앞에 {name|이/가}({role}) 걸음을 멈추고 섰습니다.' },
+  { id: 'dlg.scene.waiting', text: '{name|이/가}({role}) 한참을 기다린 끝에 마침내 알현을 허락받았습니다.' },
 ];
 
 const reaction: Fragment[] = [
@@ -46,6 +50,15 @@ const reaction: Fragment[] = [
   { id: 'dlg.reaction.martial', when: { register: ['martial'] }, text: '{name|은/는} 군례를 올리고 곧게 섰습니다.' },
   { id: 'dlg.reaction.scholar', when: { register: ['scholar'] }, text: '{name|은/는} 두루마리를 품에 안은 채 허리를 숙였습니다.' },
   { id: 'dlg.reaction.courtier', when: { register: ['courtier'] }, text: '{name|은/는} 궁정의 예법에 맞춰 능숙하게 무릎을 굽혔습니다.' },
+  { id: 'dlg.reaction.devoted3', when: { opinion: ['devoted'] }, text: '{name|은/는} 군주를 올려다보며 {~숨을 고르고|가슴에 손을 얹고} 입을 열었습니다.' },
+  { id: 'dlg.reaction.warm3', when: { opinion: ['warm'] }, text: '{name|은/는} 입가에 옅은 미소를 {~띠며|머금고} 인사를 건넸습니다.' },
+  { id: 'dlg.reaction.neutral3', when: { opinion: ['neutral'] }, text: '{name|은/는} 정중하되 거리를 둔 태도로 {~목례했습니다|예를 올렸습니다}.' },
+  { id: 'dlg.reaction.cold3', when: { opinion: ['cold'] }, text: '{name|은/는} 한 박자 늦게 고개를 숙이고 {~곧장|말없이} 시선을 내렸습니다.' },
+  { id: 'dlg.reaction.hostile3', when: { opinion: ['hostile'] }, text: '{name|은/는} {~턱을 굳게 다문 채|주먹을 말아 쥔 채} 마지못해 예를 갖추었습니다.' },
+  { id: 'dlg.reaction.cleric2', when: { register: ['cleric'] }, text: '{name|은/는} 두 손을 모으고 짧은 기도를 올린 뒤 말문을 열었습니다.' },
+  { id: 'dlg.reaction.merchant2', when: { register: ['merchant'] }, text: '{name|은/는} 소매를 여미고 값이라도 매기듯 잠시 말을 고르더니 입을 열었습니다.' },
+  { id: 'dlg.reaction.martial2', when: { register: ['martial'] }, text: '{name|은/는} 뒤꿈치를 맞붙이고 꼿꼿이 서서 {~보고하듯|명을 기다리듯} 입을 열었습니다.' },
+  { id: 'dlg.reaction.scholar2', when: { register: ['scholar'] }, text: '{name|은/는} 안고 있던 서책을 조심스레 내려놓고 허리를 숙였습니다.' },
 ];
 
 const line: Fragment[] = [
@@ -133,6 +146,42 @@ const line: Fragment[] = [
   { id: 'dlg.line.brave.pos', when: { trait: ['brave'], opinion: POSITIVE }, text: '“싸울 일이 있다면 소신이 먼저 나서겠습니다. 기꺼이 선봉에 서겠습니다.”' },
   { id: 'dlg.line.brave.neu', when: { trait: ['brave'], opinion: NEUTRAL }, text: '“위험은 두렵지 않습니다. 다만 헛되이 죽을 자리는 아니기를 바랍니다.”' },
   { id: 'dlg.line.brave.neg', when: { trait: ['brave'], opinion: NEGATIVE }, text: '“소신을 방패막이로 쓰려 하십니까. 모욕으로 들립니다. 거절하겠습니다.”' },
+  { id: 'dlg.line.devoted.3', when: { opinion: ['devoted'] }, text: '“각하께서 부르신다면 한밤중이라도 달려오겠습니다. 소신의 충성은 시험할 필요조차 없습니다.”' },
+  { id: 'dlg.line.devoted.4', when: { opinion: ['devoted'] }, text: '“이 자리에 서게 해 주신 은혜에 감사드립니다. 각하의 뜻이 곧 소신의 뜻입니다.”' },
+  { id: 'dlg.line.warm.3', when: { opinion: ['warm'] }, text: '“말씀하신 바에 동의합니다. 소신이 할 수 있는 일이라면 기꺼이 하겠습니다.”' },
+  { id: 'dlg.line.warm.4', when: { opinion: ['warm'] }, text: '“각하의 판단을 존중합니다. 필요하시면 언제든 다시 불러 주십시오.”' },
+  { id: 'dlg.line.neutral.4', when: { opinion: NEUTRAL }, text: '“사안이 가볍지 않으니 한 번 더 살펴보고 말씀드리겠습니다.”' },
+  { id: 'dlg.line.neutral.5', when: { opinion: NEUTRAL }, text: '“지금 단정해 말씀드리기는 어렵습니다. 몇 가지를 확인해야겠습니다.”' },
+  { id: 'dlg.line.cold.3', when: { opinion: ['cold'] }, text: '“그 일에 소신을 쓰시려거든 쌓인 불만부터 들어 주셔야 합니다. 지금은 거절하겠습니다.”' },
+  { id: 'dlg.line.cold.4', when: { opinion: ['cold'] }, text: '“말씀이 달콤할수록 의구심도 커집니다. 한동안 지켜보겠습니다.”' },
+  { id: 'dlg.line.hostile.3', when: { opinion: ['hostile'] }, text: '“더 들을 가치가 없는 말씀입니다. 불쾌하니 이 자리를 물러가겠습니다.”' },
+  { id: 'dlg.line.hostile.4', when: { opinion: ['hostile'] }, text: '“소신을 이렇게 대하시고도 순종을 바라십니까. 모욕은 잊지 않겠습니다.”' },
+  { id: 'dlg.line.advice.pos', when: { intent: ['advice'], opinion: POSITIVE }, text: '“감히 한 말씀 올리자면, 서두르지 마시고 먼저 민심을 살피십시오. 하문해 주시니 기쁩니다.”' },
+  { id: 'dlg.line.advice.neu', when: { intent: ['advice'], opinion: NEUTRAL }, text: '“길은 두 가지입니다. 각각의 이로움과 해로움을 따져 본 뒤 말씀드리겠습니다.”' },
+  { id: 'dlg.line.advice.cold', when: { intent: ['advice'], opinion: ['cold'] }, text: '“의견을 구하시면서도 정작 따르신 적은 드물지 않았습니까. 말씀드려도 소용없을 듯합니다.”' },
+  { id: 'dlg.line.advice.hostile', when: { intent: ['advice'], opinion: ['hostile'] }, text: '“조언을 구하시는 것이 아니라 책임을 나누려는 것으로 들립니다. 불쾌하니 응하지 않겠습니다.”' },
+  { id: 'dlg.line.greeting.pos', when: { intent: ['greeting'], opinion: POSITIVE }, text: '“문안해 주시니 기쁩니다. 오늘도 평안하시기를 빕니다.”' },
+  { id: 'dlg.line.greeting.neu', when: { intent: ['greeting'], opinion: NEUTRAL }, text: '“각하도 무탈하신지요. 소신은 맡은 일을 하며 지내고 있습니다.”' },
+  { id: 'dlg.line.greeting.cold', when: { intent: ['greeting'], opinion: ['cold'] }, text: '“안부를 물으실 만큼 한가하신 줄은 몰랐습니다. 소신은 그럭저럭 지냅니다.”' },
+  { id: 'dlg.line.greeting.hostile', when: { intent: ['greeting'], opinion: ['hostile'] }, text: '“인사치레라면 사양하겠습니다. 용건만 말씀하십시오.”' },
+  { id: 'dlg.line.secret.pos', when: { intent: ['secret'], opinion: POSITIVE }, text: '“은밀한 말씀을 소신에게 맡겨 주시니 감사합니다. 이 일은 무덤까지 가져가겠습니다.”' },
+  { id: 'dlg.line.secret.neu', when: { intent: ['secret'], opinion: NEUTRAL }, text: '“비밀은 아는 사람이 적을수록 좋지요. 누구에게 어디까지 알릴지 먼저 정해 주십시오.”' },
+  { id: 'dlg.line.secret.cold', when: { intent: ['secret'], opinion: ['cold'] }, text: '“그런 이야기를 소신에게 하시다니 의구심이 듭니다. 듣고 나서도 입을 다물지는 장담하지 못합니다.”' },
+  { id: 'dlg.line.secret.hostile', when: { intent: ['secret'], opinion: ['hostile'] }, text: '“소신을 공범으로 끌어들이려 하십니까. 불쾌합니다. 듣지 않은 것으로 하겠습니다.”' },
+  { id: 'dlg.line.request.pos2', when: { intent: ['request'], opinion: POSITIVE }, text: '“분부대로 하겠습니다. 일이 끝나는 대로 소신이 직접 보고드리겠습니다.”' },
+  { id: 'dlg.line.request.neu2', when: { intent: ['request'], opinion: NEUTRAL }, text: '“맡을 수는 있습니다만 인원과 기한을 분명히 해 주셔야 합니다.”' },
+  { id: 'dlg.line.request.cold2', when: { intent: ['request'], opinion: ['cold'] }, text: '“청이 늘 소신에게만 돌아오는군요. 이번에는 다른 사람을 찾아보시지요. 거절하겠습니다.”' },
+  { id: 'dlg.line.threat.pos2', when: { intent: ['threat'], opinion: POSITIVE }, text: '“각하의 엄한 뜻을 받들겠습니다. 소신은 충성을 다해 그 명을 따르겠습니다.”' },
+  { id: 'dlg.line.gift.pos2', when: { intent: ['gift'], opinion: POSITIVE }, text: '“과분한 선물입니다. 각하의 마음에 감사드리며 기꺼이 받겠습니다.”' },
+  { id: 'dlg.line.gift.neu2', when: { intent: ['gift'], opinion: NEUTRAL }, text: '“선물은 고맙습니다. 다만 그 값만큼 무엇을 바라시는지는 아직 모르겠습니다.”' },
+  { id: 'dlg.line.proposal.pos2', when: { intent: ['proposal'], opinion: POSITIVE }, text: '“청혼의 뜻을 받들겠습니다. 두 가문이 하나가 된다면 소신은 기쁩니다.”' },
+  { id: 'dlg.line.inquiry.pos2', when: { intent: ['inquiry'], opinion: POSITIVE }, text: '“소신을 믿고 물으시니 감사합니다. 아는 바를 모두 말씀드리겠습니다.”' },
+  { id: 'dlg.line.ambitious.pos2', when: { trait: ['ambitious'], opinion: POSITIVE }, text: '“이 일이 소신의 앞길을 열어 준다면 기꺼이 하겠습니다. 각하와 함께 높이 오르고 싶습니다.”' },
+  { id: 'dlg.line.pious.neu2', when: { trait: ['pious'], opinion: NEUTRAL }, text: '“성인의 날과 금식 절기만 피한다면 문제없을 것입니다. 날짜를 정해 주십시오.”' },
+  { id: 'dlg.line.proud.pos2', when: { trait: ['proud'], opinion: POSITIVE }, text: '“가문의 이름에 걸맞은 일이군요. 기꺼이 맡겠으며 결코 부끄럽게 하지 않겠습니다.”' },
+  { id: 'dlg.line.cunning.neg2', when: { trait: ['cunning'], opinion: NEGATIVE }, text: '“말씀 뒤에 숨은 뜻을 소신이 모를 줄 아십니까. 의구심이 풀리기 전에는 움직이지 않겠습니다.”' },
+  { id: 'dlg.line.brave.pos2', when: { trait: ['brave'], opinion: POSITIVE }, text: '“위험이 크다니 오히려 반갑습니다. 앞장서는 일이라면 기꺼이 맡겠습니다.”' },
+  { id: 'dlg.line.kind.pos2', when: { trait: ['kind'], opinion: POSITIVE }, text: '“굶주린 이들을 돕는 일이라면 언제든 기꺼이 나서겠습니다. 감사합니다.”' },
 ];
 
 const aside: Fragment[] = [
@@ -151,6 +200,15 @@ const aside: Fragment[] = [
   { id: 'dlg.aside.fire', text: '벽난로의 불꽃이 잠시 크게 일렁였습니다.' },
   { id: 'dlg.aside.hooves', text: '창밖에서 말발굽 소리가 멀어져 갔습니다.' },
   { id: 'dlg.aside.pen', text: '구석의 서기가 깃펜을 멈추었다가 다시 움직였습니다.' },
+  { id: 'dlg.aside.cough', text: '{name|은/는} {~헛기침을 하고|목청을 가다듬고} 말을 이었습니다.' },
+  { id: 'dlg.aside.steps', text: '문밖에서 시종들의 발소리가 {~스쳐 지나갔습니다|잠시 멈췄다가 멀어졌습니다}.' },
+  { id: 'dlg.aside.wax', text: '촛농이 {~한 방울|느리게} 흘러내렸습니다.' },
+  { id: 'dlg.aside.banner', text: '창가의 깃발이 바람에 {~크게|느릿하게} 펄럭였습니다.' },
+  { id: 'dlg.aside.bell', text: '멀리서 성당의 종이 {~한 번|두 번} 울렸습니다.' },
+  { id: 'dlg.aside.craven2', when: { trait: ['craven'] }, text: '{name|은/는} 손바닥의 땀을 소매에 닦았습니다.' },
+  { id: 'dlg.aside.proud2', when: { trait: ['proud'] }, text: '{name|은/는} 어깨를 펴고 방 안을 천천히 둘러보았습니다.' },
+  { id: 'dlg.aside.kind', when: { trait: ['kind'] }, text: '{name}의 목소리에 {~온기가|부드러움이} 배어 있었습니다.' },
+  { id: 'dlg.aside.cruel', when: { trait: ['cruel'] }, text: '{name}의 눈이 {~차갑게|무심하게} 빛났습니다.' },
 ];
 
 const closing: Fragment[] = [
@@ -163,6 +221,15 @@ const closing: Fragment[] = [
   { id: 'dlg.closing.summer', when: { season: ['summer'] }, text: '창밖의 매미 소리가 말없는 방 안을 가득 채웠습니다.' },
   { id: 'dlg.closing.autumn', when: { season: ['autumn'] }, text: '마른 낙엽이 창턱에 부딪혀 건조한 소리를 냈습니다.' },
   { id: 'dlg.closing.spring', when: { season: ['spring'] }, text: '창밖에서 들려오는 새소리가 방 안의 긴장을 조금 풀어 주었습니다.' },
+  { id: 'dlg.closing.leave', text: '{name|은/는} 마지막 인사를 남기고 {~조용히|서둘러} 자리를 떴습니다.' },
+  { id: 'dlg.closing.echo', text: '문이 닫히자 알현실에는 {~촛불 타는 소리만|발소리의 여운만} 남았습니다.' },
+  { id: 'dlg.closing.memo', text: '서기가 {name}의 이름 옆에 짧은 메모를 덧붙였습니다.' },
+  { id: 'dlg.closing.ponder', text: '{title|은/는} 한동안 {name}의 말을 곱씹었습니다.' },
+  { id: 'dlg.closing.pause', text: '이야기를 마친 두 사람 사이에 {~긴 침묵이|짧은 침묵이} 흘렀습니다.' },
+  { id: 'dlg.closing.gift', when: { intent: ['gift'] }, text: '하사품은 시종이 받아 별실로 옮겼습니다.' },
+  { id: 'dlg.closing.threat', when: { intent: ['threat'] }, text: '방 안에는 팽팽한 공기가 오래 남았습니다.' },
+  { id: 'dlg.closing.proposal', when: { intent: ['proposal'] }, text: '혼담이 오갔다는 소문은 곧 궁정에 퍼질 것입니다.' },
+  { id: 'dlg.closing.secret', when: { intent: ['secret'] }, text: '서기는 아무것도 듣지 못한 듯 깃펜을 내려놓았습니다.' },
 ];
 
 export const DIALOGUE_GRAMMAR: Grammar = {

@@ -34,8 +34,10 @@ The older top level `test_*.ts` and `test_*.mjs` files are historical scenario s
 - `src/lib/estate.ts`, `src/lib/estateEconomy.ts`, `src/lib/populationEconomy.ts`: estate, construction, population, and economy rules.
 - `src/lib/characterRelations.ts`, `src/lib/factionRelations.ts`: character agendas and faction hostility.
 - `src/lib/geneticEngine.ts`, `src/lib/engine/genesisEngine.ts`, `src/lib/statusPromotion.ts`: inheritance, character generation, and social advancement.
+- `src/lib/random.ts`: the seeded game RNG. All game rules draw from it, and its state is stored with saves and undo snapshots.
+- `src/lib/engine/monthlyTick.ts`: `processMonthlyTick`, the only place monthly income, aging, population, and monthly events are applied.
 - `src/lib/saveManager.ts`: local save slots, autosaves, undo state, and settings.
-- `src/lib/narrative/`: local, fragment based narrative engine (seeded RNG, Korean particle handling, tag weighted fragment picker with repeat memory). Content lives in `content/` and is used as the offline fallback for dialogue, diplomatic letters, and battle dispatches.
+- `src/lib/narrative/`: local, fragment based narrative engine (Korean particle handling, inline `{~a|b}` phrase variants, tag weighted fragment picker, repeat memory that is stored with saves). Content lives in `content/` and is used as the offline fallback for dialogue, diplomatic letters, and battle dispatches.
 - `src/lib/engine/chronicler.ts`: thin wrappers the UI calls for dialogue, letters, and battle dispatches.
 
 ## Gameplay direction

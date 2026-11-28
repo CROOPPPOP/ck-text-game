@@ -19,11 +19,13 @@ let modules: Promise<{
   save: typeof import('../src/lib/saveManager');
   random: typeof import('../src/lib/random');
   core: typeof import('../src/lib/engine/simulationCore');
+  narrative: typeof import('../src/lib/narrative');
 }> | undefined;
 const load = () => (modules ??= (async () => ({
   save: await import('../src/lib/saveManager'),
   random: await import('../src/lib/random'),
   core: await import('../src/lib/engine/simulationCore'),
+  narrative: await import('../src/lib/narrative'),
 }))());
 
 test('loading a slot restores the random stream saved with it', async () => {
@@ -79,4 +81,20 @@ test('legacy API keys left in browser storage are cleared on startup', async () 
   assert.equal(local.getItem('ck_api_key'), null);
   assert.equal(session.getItem('ck_api_key'), null);
   assert.deepEqual(JSON.parse(local.getItem('ck_startup_config')!), { era: '중세' });
+});
+
+test('narrative memory is saved with a slot and restored on load', async () => {
+  const { save: { saveToSlot, loadFromSlot }, narrative, core } = await load();
+  local.clear();
+  const input = { playerRuler: '윌리엄', playerTitle: '공작', characterName: '요한', characterRole: '시종장', personality: '야심가', opinion: 50, playerAction: '부탁한다', dateLocation: '1066년 1월 3일 (겨울)' };
+  const empty = { dialogue: narrative.createMemory(), letter: narrative.createMemory(), battle: narrative.createMemory() };
+
+  narrative.importNarrativeMemory(empty);
+  for (let i = 0; i < 4; i++) narrative.composeDialogue(input);
+  assert.equal(saveToSlot('slot_3', core.createInitialGameState({}), 2, []), true);
+  const expected = Array.from({ length: 3 }, () => narrative.composeDialogue(input));
+
+  narrative.importNarrativeMemory(empty); // 다른 진행으로 기억이 비었다고 가정
+  assert.ok(loadFromSlot('slot_3'));
+  assert.deepEqual(Array.from({ length: 3 }, () => narrative.composeDialogue(input)), expected);
 });

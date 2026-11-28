@@ -4,6 +4,7 @@
  * 템플릿 문법:
  *   {name}        변수 값을 그대로 넣습니다.
  *   {name|이/가}  변수 값 뒤에, 마지막 글자의 받침에 맞는 조사를 붙입니다.
+ *   {~가|나|다}   보기 중 하나를 난수로 고릅니다(문구 변주). 보기 안에는 변수를 쓰지 않습니다.
  *
  * 지원하는 조사 쌍: 이/가, 은/는, 을/를, 과/와, 으로/로
  */
@@ -71,9 +72,23 @@ export function extractVars(template: string): string[] {
   return [...names];
 }
 
-/** 변수를 치환합니다. 값이 없는 변수는 빈 문자열이 되고 조사도 붙지 않습니다. */
-export function fillTemplate(template: string, vars: TemplateVars): string {
-  return template.replace(PLACEHOLDER, (_, name: string, pair?: string) => {
+const SPIN = /\{~([^{}]+)\}/g;
+
+/** 문구 변주 표기 {~가|나|다}의 보기 목록. 콘텐츠 검증용입니다. */
+export function extractSpins(template: string): string[][] {
+  return [...template.matchAll(SPIN)].map(match => match[1].split('|'));
+}
+
+/**
+ * 변수를 치환합니다. 값이 없는 변수는 빈 문자열이 되고 조사도 붙지 않습니다.
+ * `rng`를 주면 {~a|b} 보기 중 하나를 고르고, 주지 않으면 첫 번째 보기를 씁니다.
+ */
+export function fillTemplate(template: string, vars: TemplateVars, rng?: () => number): string {
+  const spun = template.replace(SPIN, (_, options: string) => {
+    const choices = options.split('|');
+    return choices[rng ? Math.floor(rng() * choices.length) : 0];
+  });
+  return spun.replace(PLACEHOLDER, (_, name: string, pair?: string) => {
     const raw = vars[name];
     const value = raw === undefined || raw === null ? '' : String(raw);
     if (!value) return '';

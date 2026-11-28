@@ -54,6 +54,9 @@ export function intentOf(action: string | undefined): string {
   if (/청혼|혼인|결혼|약혼|혼약/.test(text)) return 'proposal';
   if (/선물|하사|포상|보상|금화|하사품|뇌물|헌금|선사/.test(text)) return 'gift';
   if (/칭찬|치하|격려|공을|감사|고맙|훌륭/.test(text)) return 'praise';
+  if (/비밀|은밀|속내|털어놓|몰래|귀띔/.test(text)) return 'secret';
+  if (/조언|의견|자문|어떻게 생각|어찌 생각|방도|계책/.test(text)) return 'advice';
+  if (/안녕|문안|인사|잘 지냈|반갑|평안/.test(text)) return 'greeting';
   if (/\?|？|묻|질문|알려|어떻|무엇|왜|소문|정보|상황/.test(text)) return 'inquiry';
   if (/부탁|요청|청하|도와|맡기|명하|명령|파견|임명|지원|보내|해 주|해주/.test(text)) return 'request';
   return 'general';
