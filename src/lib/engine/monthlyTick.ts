@@ -1,5 +1,6 @@
 import { ChronicleItem, ParsedState } from '../parser';
-import { applyTurnResourceAccumulation, detectPlayerArchetype, PlayerArchetype } from '../ckVisuals';
+import { applyTurnResourceAccumulation, calculateTurnIncome, detectPlayerArchetype, PlayerArchetype } from '../ckVisuals';
+import { adjustWealth } from './effects';
 import { rollMonthlyEvent } from './events/eventRegistry';
 import { EngineGameEvent } from './types';
 import { formatDateLocation, GameDate, parseDateLocation } from './timeEngine';
@@ -98,26 +99,12 @@ function cloneForAccumulation(state: ParsedState): ParsedState {
 function applyMonthlyEconomy(state: ParsedState, months: number): ParsedState {
   let current = state;
   for (let i = 0; i < months; i++) {
-    const next = cloneForAccumulation(current);
-    applyTurnResourceAccumulation(next, current);
-    current = next;
+    // 재산은 그달 시작 시점의 월 수지만큼 늘거나 줄고, 위신·신앙·인구 등은 누적 함수가 맡습니다.
+    const withIncome = adjustWealth(cloneForAccumulation(current), calculateTurnIncome(current).netIncome);
+    applyTurnResourceAccumulation(withIncome, current);
+    current = withIncome;
   }
-  // 누적 함수가 소지품에 없던 재산 항목을 새로 만들어 넣는 경우가 있어, 원래 없었다면 되돌립니다.
-  if (current.inventory && state.inventory?.wealth === undefined && current.inventory.wealth !== undefined) {
-    const { wealth: _created, ...rest } = current.inventory;
-    void _created;
-    current = { ...current, inventory: rest };
-  }
-  mirrorWealth(current);
   return current;
-}
-
-/** 재산이 여러 키에 나뉘어 저장되어 있어, 소지 화폐 표기를 세력 재정/재산과 같은 값으로 맞춥니다. */
-function mirrorWealth(state: ParsedState): void {
-  const money = state.inventory?.['소지 화폐'];
-  if (!Array.isArray(money) || money.length === 0) return;
-  const wealth = state.factionState?.['세력 재정'] ?? (Array.isArray(state.inventory?.wealth) ? state.inventory!.wealth[0] : undefined);
-  if (wealth) state.inventory = { ...state.inventory, '소지 화폐': [wealth, ...money.slice(1)] };
 }
 
 function ageAfter(state: ParsedState, years: number): string | undefined {

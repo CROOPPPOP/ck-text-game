@@ -1,6 +1,7 @@
 import { ParsedState } from '../parser';
+import type { PlayerArchetype } from '../ckVisuals';
 
-export type EventCategory = 'church' | 'epidemic' | 'court' | 'realm' | 'intrigue' | 'tournament' | 'historical';
+export type EventCategory = 'church' | 'epidemic' | 'court' | 'realm' | 'intrigue' | 'tournament' | 'historical' | 'scenario';
 
 export interface EventChoiceRequirement {
   stat?: { name: string; minValue: number };
@@ -29,6 +30,10 @@ export interface EventOptionEffect {
   relationDelta?: { name: string; delta: number };
   statBonuses?: Record<string, number>;
   itemGains?: string[];
+  /** 거점 규모(Lv.)를 올리거나 내립니다. */
+  estateLevelDelta?: number;
+  /** 스트레스 변화를 직접 정합니다. 없으면 판정 결과(대성공/성공/실패/치명적 실패)로 정해집니다. */
+  stressDelta?: number;
 }
 
 export interface EngineEventChoice {
@@ -49,6 +54,8 @@ export interface EngineGameEvent {
   dialogueSpeaker?: string;
   dialogueText?: string;
   trigger: (state: ParsedState, turn: number) => boolean;
+  /** 이 사건이 일어날 수 있는 출신. 없으면 누구에게나 해당합니다. */
+  audience?: PlayerArchetype[];
   weight: number;
   choices: EngineEventChoice[];
 }

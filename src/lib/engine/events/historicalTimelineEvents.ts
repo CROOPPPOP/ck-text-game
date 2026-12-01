@@ -95,7 +95,7 @@ export const HISTORICAL_TIMELINE_EVENTS: EngineGameEvent[] = [
           narrativeOutcome: '도버 해협을 건너 치열한 전투 끝에 살아남았으며, 쏠쏠한 전리품과 참전 명성을 챙겼습니다.',
           judgmentResult: '성공',
           positiveFactor: '실전 무예 단련 및 전리품 획득',
-          resourceChanges: { gold: 30, prestige: 25 },
+          resourceChanges: { gold: 16, prestige: 25 },
           traitsToAdd: ['노르만 참전 용사']
         })
       },
@@ -108,7 +108,7 @@ export const HISTORICAL_TIMELINE_EVENTS: EngineGameEvent[] = [
           narrativeOutcome: '가도에서 만난 도적 떼를 격퇴하고 상단을 무사히 호위하여 후한 보수를 받았습니다.',
           judgmentResult: '성공',
           positiveFactor: '대상단의 신뢰 및 호위 보수',
-          resourceChanges: { gold: 20, prestige: 15 }
+          resourceChanges: { gold: 10, prestige: 15 }
         })
       }
     ]

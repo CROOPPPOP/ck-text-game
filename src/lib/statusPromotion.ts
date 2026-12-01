@@ -1,6 +1,7 @@
 import { ParsedState } from './parser';
 import { parseCKResources, calculateCKAttributes, extractNumericValue } from './ckVisuals';
 import { getSuperiorApprovalTrust } from './characterRelations';
+import { adjustWealth } from './engine/effects';
 
 export interface PromotionRequirement {
   id: string;
@@ -65,8 +66,8 @@ export const STATUS_LADDER: Record<string, {
     tier: 1,
     archetype: 'wanderer',
     nextRanks: [
-      { target: '평민', archetype: 'wanderer', ceremony: '지대 면제 및 자영농 공인', ceremonyType: 'charter', minGold: 25, minPrestigeOrPiety: 20, minEstateLevel: 1, superiorTrustReq: 40, lore: '빚을 청산하고 독립 자영농이자 자유민으로 신분을 상승시킵니다.' },
-      { target: '도제', archetype: 'wanderer', ceremony: '공방 입회식', ceremonyType: 'charter', minGold: 20, minPrestigeOrPiety: 15, minEstateLevel: 1, superiorTrustReq: 35, lore: '장인의 공방에 도제로 들어가 기술을 배웁니다.' }
+      { target: '평민', archetype: 'wanderer', ceremony: '지대 면제 및 자영농 공인', ceremonyType: 'charter', minGold: 52, minPrestigeOrPiety: 20, minEstateLevel: 1, superiorTrustReq: 55, lore: '빚을 청산하고 독립 자영농이자 자유민으로 신분을 상승시킵니다.' },
+      { target: '도제', archetype: 'wanderer', ceremony: '공방 입회식', ceremonyType: 'charter', minGold: 48, minPrestigeOrPiety: 15, minEstateLevel: 1, superiorTrustReq: 35, lore: '장인의 공방에 도제로 들어가 기술을 배웁니다.' }
     ]
   },
   '평민': {
@@ -82,14 +83,14 @@ export const STATUS_LADDER: Record<string, {
     tier: 2,
     archetype: 'wanderer',
     nextRanks: [
-      { target: '장인', archetype: 'wanderer', ceremony: '길드 마스터피스(걸작) 공인식', ceremonyType: 'charter', minGold: 60, minPrestigeOrPiety: 40, minEstateLevel: 1, superiorTrustReq: 50, lore: '독자적인 공방을 열 수 있는 정식 장인(Meister)으로 승격합니다.' }
+      { target: '장인', archetype: 'wanderer', ceremony: '길드 마스터피스(걸작) 공인식', ceremonyType: 'charter', minGold: 100, minPrestigeOrPiety: 40, minEstateLevel: 1, superiorTrustReq: 50, lore: '독자적인 공방을 열 수 있는 정식 장인(Meister)으로 승격합니다.' }
     ]
   },
   '용병': {
     tier: 2,
     archetype: 'wanderer',
     nextRanks: [
-      { target: '방랑 검사', archetype: 'wanderer', ceremony: '무예 칭호 수여', ceremonyType: 'charter', minGold: 50, minPrestigeOrPiety: 45, minEstateLevel: 1, superiorTrustReq: 40, lore: '일선 졸병을 넘어 독보적인 검술을 지닌 방랑 무인으로 이름을 떨칩니다.' },
+      { target: '방랑 검사', archetype: 'wanderer', ceremony: '무예 칭호 수여', ceremonyType: 'charter', minGold: 75, minPrestigeOrPiety: 45, minEstateLevel: 1, superiorTrustReq: 40, lore: '일선 졸병을 넘어 독보적인 검술을 지닌 방랑 무인으로 이름을 떨칩니다.' },
       { target: '용병대장', archetype: 'company', ceremony: '용병단 창설 선언', ceremonyType: 'charter', minGold: 80, minPrestigeOrPiety: 50, minEstateLevel: 2, superiorTrustReq: 45, lore: '동료들을 규합하여 깃발을 올리고 정식 용병대장으로 출범합니다.' }
     ]
   },
@@ -122,7 +123,7 @@ export const STATUS_LADDER: Record<string, {
     archetype: 'wanderer',
     nextRanks: [
       { target: '기사', archetype: 'noble', ceremony: '봉건 영주 기사 서임식 (Knighting)', ceremonyType: 'knighting', minGold: 120, minPrestigeOrPiety: 75, minEstateLevel: 2, superiorTrustReq: 65, lore: '주군 영주에게 충성 서약을 맹세하고 정식 식읍 기사로 서임받아 귀족이 됩니다.' },
-      { target: '용병대장', archetype: 'company', ceremony: '자유 용병 연대 결성', ceremonyType: 'charter', minGold: 100, minPrestigeOrPiety: 60, minEstateLevel: 2, superiorTrustReq: 50, lore: '자신의 무용에 모여든 전사들을 이끌고 독립 용병 연대를 지휘합니다.' }
+      { target: '용병대장', archetype: 'company', ceremony: '자유 용병 연대 결성', ceremonyType: 'charter', minGold: 65, minPrestigeOrPiety: 60, minEstateLevel: 2, superiorTrustReq: 50, lore: '자신의 무용에 모여든 전사들을 이끌고 독립 용병 연대를 지휘합니다.' }
     ]
   },
 
@@ -145,14 +146,14 @@ export const STATUS_LADDER: Record<string, {
     tier: 3,
     archetype: 'company',
     nextRanks: [
-      { target: '남작', archetype: 'noble', ceremony: '황제/국왕 봉토 수봉 칙서 (Enfeoffment)', ceremonyType: 'enfeoffment', minGold: 200, minPrestigeOrPiety: 75, minEstateLevel: 3, superiorTrustReq: 70, lore: '장원 관리를 통해 축적한 세력과 공로로 정식 남작(Baron)으로 분봉받습니다.' }
+      { target: '남작', archetype: 'noble', ceremony: '황제/국왕 봉토 수봉 칙서 (Enfeoffment)', ceremonyType: 'enfeoffment', minGold: 170, minPrestigeOrPiety: 75, minEstateLevel: 2, superiorTrustReq: 60, lore: '장원 관리를 통해 축적한 세력과 공로로 정식 남작(Baron)으로 분봉받습니다.' }
     ]
   },
   '용병대장': {
     tier: 3,
     archetype: 'company',
     nextRanks: [
-      { target: '기사', archetype: 'noble', ceremony: '국왕 친위 기사 서임', ceremonyType: 'knighting', minGold: 120, minPrestigeOrPiety: 70, minEstateLevel: 2, superiorTrustReq: 60, lore: '용병단을 이끌어 세운 군공으로 국왕이나 공작의 정식 가신 기사로 입적합니다.' },
+      { target: '기사', archetype: 'noble', ceremony: '국왕 친위 기사 서임', ceremonyType: 'knighting', minGold: 120, minPrestigeOrPiety: 70, minEstateLevel: 2, superiorTrustReq: 55, lore: '용병단을 이끌어 세운 군공으로 국왕이나 공작의 정식 가신 기사로 입적합니다.' },
       { target: '남작', archetype: 'noble', ceremony: '폐성 점거 및 봉토 공인 (Enfeoffment)', ceremonyType: 'enfeoffment', minGold: 220, minPrestigeOrPiety: 80, minEstateLevel: 3, superiorTrustReq: 65, lore: '군사력으로 성채를 확보하고 주군 제후에게 충성을 맹세하여 정식 남작령을 영유합니다.' }
     ]
   },
@@ -233,7 +234,7 @@ export const STATUS_LADDER: Record<string, {
     tier: 2,
     archetype: 'noble',
     nextRanks: [
-      { target: '자작', archetype: 'noble', ceremony: '백작령 부영주/자작 임명 칙서', ceremonyType: 'enfeoffment', minGold: 220, minPrestigeOrPiety: 75, minEstateLevel: 3, superiorTrustReq: 70, lore: '백작의 직속 대리인이자 주요 성채군을 영유하는 자작(Viscount)으로 승격합니다.' }
+      { target: '자작', archetype: 'noble', ceremony: '백작령 부영주/자작 임명 칙서', ceremonyType: 'enfeoffment', minGold: 200, minPrestigeOrPiety: 75, minEstateLevel: 3, superiorTrustReq: 60, lore: '백작의 직속 대리인이자 주요 성채군을 영유하는 자작(Viscount)으로 승격합니다.' }
     ]
   },
   '자작': {
@@ -722,6 +723,11 @@ export function getBenefitsForTarget(targetRank: string, archetype: string): str
   ];
 }
 
+/** 승격 사다리에 따로 없는 시작 신분이 어느 사다리를 따르는지 정합니다. */
+export const LADDER_ALIASES: Record<string, string> = {
+  '도제 사제': '수사',
+};
+
 export function checkStatusPromotion(gameState: ParsedState): PromotionStatusReport {
   const cleanStatus = (gameState.personalInfo?.['신분'] || gameState.personalInfo?.['직위'] || '평민')
     .split('/')[0].split('(')[0].trim();
@@ -737,7 +743,7 @@ export function checkStatusPromotion(gameState: ParsedState): PromotionStatusRep
     playerGold = parseInt(goldMatch[1], 10);
   }
 
-  const ladderInfo = STATUS_LADDER[cleanStatus] || STATUS_LADDER['평민'];
+  const ladderInfo = STATUS_LADDER[cleanStatus] || STATUS_LADDER[LADDER_ALIASES[cleanStatus]] || STATUS_LADDER['평민'];
 
   // 2. 명성 / 위신 수치 (소모성 점수와 영구 단계 동시 연동)
   let playerPrestige = resources.prestigeScore || 30;
@@ -875,4 +881,43 @@ export function checkStatusPromotion(gameState: ParsedState): PromotionStatusRep
     overallCanPromote,
     bestTarget
   };
+}
+
+/** 승격 의식에 드는 공납금: 요구 금액의 절반을 의식 비용으로 씁니다. */
+export function promotionFee(target: PromotionTarget): number {
+  const goldReq = target.requirements.find(r => r.id === 'gold');
+  return Math.round(Number(goldReq?.target ?? 0) / 2);
+}
+
+export interface PromotionResult {
+  state: ParsedState;
+  promoted: boolean;
+  /** 승격하지 못했다면 채워지지 않은 요건의 이름들 */
+  unmet: string[];
+  fee: number;
+}
+
+/**
+ * 청원한 신분으로 승격시킵니다. 요건을 모두 채운 경우에만 신분을 바꾸고 공납금을 냅니다.
+ * 입력 상태는 바꾸지 않습니다.
+ */
+export function applyPromotion(state: ParsedState, targetRank: string): PromotionResult {
+  const report = checkStatusPromotion(state);
+  const target = report.possibleTargets.find(t => t.targetRank === targetRank);
+  if (!target) return { state, promoted: false, unmet: ['승격 가능한 신분이 아닙니다'], fee: 0 };
+  if (!target.canPromote) {
+    return { state, promoted: false, unmet: target.requirements.filter(r => !r.met).map(r => r.label), fee: 0 };
+  }
+  const fee = promotionFee(target);
+  const paid = adjustWealth(state, -fee);
+  const next: ParsedState = {
+    ...paid,
+    personalInfo: { ...paid.personalInfo, '신분': target.targetRank, '직위': target.targetRank },
+    objective: paid.objective && {
+      ...paid.objective,
+      currentGoal: `${target.targetRank}의 신분에서 한 단계 더 높은 지위로 올라서기`,
+      currentProgress: '0%',
+    },
+  };
+  return { state: next, promoted: true, unmet: [], fee };
 }

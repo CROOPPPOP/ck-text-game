@@ -1,6 +1,7 @@
 import { ParsedState } from '../parser';
 import { INTELLIGENCE_TRAITS, PHYSICAL_TRAITS, BEAUTY_TRAITS, FLAW_TRAITS, CongenitalTraitDef } from '../geneticEngine';
 import { gameRandom } from '../random';
+import { applyOriginScenario } from '../scenarios/origins';
 
 export interface GenesisCardData {
   name: string;
@@ -648,5 +649,5 @@ ${parentStory}
     choices: initialChoices
   };
 
-  return { cardData, gameState };
+  return { cardData, gameState: applyOriginScenario(gameState) };
 }

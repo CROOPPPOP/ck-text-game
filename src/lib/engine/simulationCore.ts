@@ -1,8 +1,11 @@
 import { ParsedState, ChronicleItem } from '../parser';
 import { QueueItem, parseTurnNumber, summarizeQueue } from '../construction';
 import { extractNumericValue, formatDecimal } from '../ckVisuals';
+import { applyPromotion } from '../statusPromotion';
+import { applyEventEffects, unmetRequirement } from './effects';
+import { applyOriginScenario } from '../scenarios/origins';
 import { rollEvent, findEventChoiceById } from './events/eventRegistry';
-import { EngineGameEvent, EngineEventChoice } from './types';
+import { EngineGameEvent, EngineEventChoice, EventOptionEffect } from './types';
 import { PIETY_DECISIONS, PRESTIGE_DECISIONS } from '../ckDecisions';
 import { PERSONALITY_PAIRS, CONGENITAL_POINT_TRAITS } from './customizationTypes';
 import { applyActionClock } from './simulationClock';
@@ -186,7 +189,7 @@ export function createInitialGameState(config: any): ParsedState {
   // 3. 초기 선택지 (첫 번째 이벤트: 서임권 또는 영지 경영)
   const initialEvent = rollEvent({}, 1);
 
-  return {
+  const initialState: ParsedState = {
     dateLocation: `1066년 10월 (가을) / ${startLoc} [턴 수: 1]`,
     historicalTag: '역사적 고증: 확인됨 (서기 1066년 노르만 정복 시대)',
     judgment: {
@@ -265,6 +268,8 @@ export function createInitialGameState(config: any): ParsedState {
       groupType: c.groupType
     }))
   };
+
+  return applyOriginScenario(initialState);
 }
 
 export function processTurn(
@@ -276,6 +281,7 @@ export function processTurn(
   // Actions resolve at the current calendar date. The real-time clock is the only source
   // that advances calendar time; this counter is for chronicle activity only.
   const newTurn = currentTurn + 1;
+  let promotedState: ParsedState | null = null;
 
   // 3. 결단(Decisions) 또는 선택지(Choices) 매칭
 
@@ -290,43 +296,62 @@ export function processTurn(
     matchedChoiceObj = findEventChoiceById(choiceMatch.id);
   }
 
-  // 4. 수치 변동 적용
-  let deltaGold = 0;
-  let deltaManpower = 0;
-  let deltaPrestige = 0;
-  let deltaPiety = 0;
-  let judgmentResult = '성공';
-  let narrativeText = '';
-  let positiveFactor = '치밀한 전략과 영주로서의 결단력';
-  let negativeFactor = '자원 소모 및 주변 정세의 긴장';
-  const newTraitsToAdd: string[] = [];
+  // 4. 선택한 행동의 효과를 판정
+  let effect: EventOptionEffect;
 
-  if (matchedChoiceObj) {
-    const effect = matchedChoiceObj.choice.resolve(currentState);
-    judgmentResult = effect.judgmentResult;
-    narrativeText = effect.narrativeOutcome;
-    positiveFactor = effect.positiveFactor || positiveFactor;
-    negativeFactor = effect.negativeFactor || negativeFactor;
-    if (effect.resourceChanges) {
-      deltaGold += effect.resourceChanges.gold || 0;
-      deltaManpower += effect.resourceChanges.manpower || 0;
-      deltaPrestige += effect.resourceChanges.prestige || 0;
-      deltaPiety += effect.resourceChanges.piety || 0;
+  const petition = actionText.match(/\[신분 승격 청원\]\s*(.+?)\s*승격 의식/);
+
+  const unmet = matchedChoiceObj ? unmetRequirement(currentState, matchedChoiceObj.choice.requirement) : null;
+
+  if (matchedChoiceObj && unmet) {
+    effect = {
+      judgmentResult: '실패',
+      narrativeOutcome: `이 선택을 실행하려면 ${unmet}합니다. 준비가 부족해 일은 시작조차 하지 못했습니다.`,
+      positiveFactor: '무리하지 않고 물러선 판단',
+      negativeFactor: unmet,
+      stressDelta: 3
+    };
+  } else if (matchedChoiceObj) {
+    effect = matchedChoiceObj.choice.resolve(currentState);
+  } else if (petition) {
+    const outcome = applyPromotion(currentState, petition[1].trim());
+    if (outcome.promoted) {
+      promotedState = outcome.state;
+      effect = {
+        judgmentResult: '대성공',
+        narrativeOutcome: `엄숙한 의식 끝에 ${petition[1].trim()}의 신분이 공인되었습니다. 의식 비용으로 재산 ${outcome.fee}이(가) 쓰였습니다.`,
+        positiveFactor: '쌓아 온 명망과 후원자들의 신임',
+        negativeFactor: `의식 공납금 ${outcome.fee}`,
+        resourceChanges: { prestige: 10 }
+      };
+    } else {
+      effect = {
+        judgmentResult: '실패',
+        narrativeOutcome: `${petition[1].trim()} 승격 청원은 받아들여지지 않았습니다. 채워지지 않은 요건: ${outcome.unmet.join(', ')}.`,
+        positiveFactor: '청원을 올릴 용기',
+        negativeFactor: '요건 미달'
+      };
     }
-    if (effect.traitsToAdd) newTraitsToAdd.push(...effect.traitsToAdd);
   } else if (matchedDecision) {
-    judgmentResult = '대성공';
-    narrativeText = `엄숙한 의식 속에 결단 '${matchedDecision.title}'이(가) 공표되었습니다. ${matchedDecision.description}`;
-    positiveFactor = matchedDecision.subtitle;
-    negativeFactor = `${matchedDecision.costType} ${matchedDecision.cost} 소모`;
-    if (matchedDecision.costType === '신앙') deltaPiety -= matchedDecision.cost;
-    else deltaPrestige -= matchedDecision.cost;
+    effect = {
+      judgmentResult: '대성공',
+      narrativeOutcome: `엄숙한 의식 속에 결단 '${matchedDecision.title}'이(가) 공표되었습니다. ${matchedDecision.description}`,
+      positiveFactor: matchedDecision.subtitle,
+      negativeFactor: `${matchedDecision.costType} ${matchedDecision.cost} 소모`,
+      resourceChanges: matchedDecision.costType === '신앙' ? { piety: -matchedDecision.cost } : { prestige: -matchedDecision.cost }
+    };
   } else {
-    // 자유 텍스트 행동: 상황에 맞는 자연스러운 판정 생성
-    judgmentResult = '성공';
-    narrativeText = `플레이어의 지시('${actionText.split('\n')[0]}')가 영지 가신단에 하달되었습니다. 가신들과 기사들이 신속히 움직여 맡은 임무를 충실히 수행했습니다.`;
-    deltaPrestige += 10;
+    // 자유 텍스트 행동은 서술만 만들고 수치는 바꾸지 않습니다(반복 입력으로 수치를 쌓을 수 없게).
+    effect = {
+      judgmentResult: '성공',
+      narrativeOutcome: `플레이어의 지시('${actionText.split('\n')[0]}')가 영지 가신단에 하달되었습니다. 가신들과 기사들이 신속히 움직여 맡은 임무를 충실히 수행했습니다.`,
+      positiveFactor: '치밀한 전략과 영주로서의 결단력',
+      negativeFactor: '자원 소모 및 주변 정세의 긴장',
+      stressDelta: 0
+    };
   }
+
+  let narrativeText = effect.narrativeOutcome;
 
   // 5. 건설 시스템 명령 처리 ([시스템 명령] 감지)
   if (actionText.includes('[시스템 명령]')) {
@@ -336,52 +361,22 @@ export function processTurn(
     }
   }
 
-  // 6. 재정 및 자원 가감 계산
-  const currentGold = extractNumericValue(currentState.factionState?.['세력 재정'] || currentState.inventory?.['소지 화폐']?.[0] || '65');
-  const finalGold = Math.max(0, currentGold + deltaGold);
-
-  // 7. 서사 조합 (선택지 판정 및 결과)
+  // 6. 서사 조합 (선택지 판정 및 결과)
   const fullNarrative = `${narrativeText}
 
 당신의 결단이 연대기에 엄숙히 기록되었습니다. 세월의 흐름에 따라 새로운 사건과 운명이 펼쳐집니다.
 [역사적 고증: 확인됨]`;
 
-  // 8. 새 특성 병합
-  const existingTraits = [...(currentState.traits || [])];
-  newTraitsToAdd.forEach(traitName => {
-    if (!existingTraits.some(t => t.name === traitName)) {
-      existingTraits.push({
-        category: '전문특성',
-        name: traitName,
-        tier: '확립된 특성',
-        description: '최근의 영웅적 결단을 통해 획득한 특성',
-        isNew: true
-      });
-    }
-  });
-
-  // 9. 세력 상태 갱신
-  const updatedFactionState = {
-    ...(currentState.factionState || {}),
-    '세력 재정': `금화 ${finalGold}`
-  };
-
-  // 10. ParsedState 규격으로 조립
+  // 7. 효과를 상태에 적용 (재산, 위신, 신앙, 스트레스, 관계, 특성, 소지품)
   const nextParsedState: ParsedState = {
-    ...currentState,
+    ...applyEventEffects(promotedState ?? currentState, effect),
     dateLocation: currentState.dateLocation,
     judgment: {
-      result: judgmentResult,
-      positive: positiveFactor,
-      negative: negativeFactor
+      result: effect.judgmentResult,
+      positive: effect.positiveFactor || '치밀한 전략과 영주로서의 결단력',
+      negative: effect.negativeFactor || '자원 소모 및 주변 정세의 긴장'
     },
     narrative: fullNarrative,
-    traits: existingTraits,
-    factionState: updatedFactionState,
-    inventory: {
-      ...(currentState.inventory || {}),
-      '소지 화폐': [`금화 ${finalGold}`, '은화 30']
-    },
     choices: [] // 중요 사건 선택지 처리 완료 후 일상 시간 진행으로 전환
   };
 

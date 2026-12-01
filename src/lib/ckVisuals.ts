@@ -1921,50 +1921,8 @@ export function applyTurnResourceAccumulation(
   if (!newState || !prevState) return newState;
 
   try {
-    // 1. 턴 당 재정 수지 (Net Income) 가산
-    const prevIncome = calculateTurnIncome(prevState);
-    const netIncome = prevIncome.netIncome; // e.g. +3.2 or -1.5
+    // 재정 수지(재산)는 월간 틱(monthlyTick)이 adjustWealth로 따로 반영합니다.
     const archetype = detectPlayerArchetype(prevState);
-    const currencyName = '재산';
-
-    // 재정 문자열 업데이트 헬퍼: 범용 수치("재산 14.5") 포맷으로 갱신
-    const updateWealthString = (orig: string, delta: number): string => {
-      const match = (orig || '').match(/([0-9]+(?:\.[0-9]+)?)/);
-      const oldVal = match ? parseFloat(match[1]) : 0;
-      const newVal = Math.max(0, (isNaN(oldVal) ? 0 : oldVal) + delta);
-      return `재산 ${(Math.round(newVal * 10) / 10).toFixed(1)}`;
-    };
-
-    // 1-1. 세력 재정 업데이트
-    if (newState.factionState && !newState.factionState.none) {
-      const curGoldKey = ['세력 재정', '재정', '군자금', '금화'].find(k => newState.factionState?.[k] !== undefined) || '세력 재정';
-      const oldVal = newState.factionState[curGoldKey] || prevState.factionState?.[curGoldKey] || '';
-      newState.factionState[curGoldKey] = updateWealthString(oldVal, netIncome);
-    }
-
-    // 1-2. 개인 소지품(재산) 업데이트
-    if (newState.inventory) {
-      const origWealth: any = newState.inventory.wealth;
-      if (Array.isArray(origWealth) && origWealth.length > 0) {
-        let updated = false;
-        newState.inventory.wealth = origWealth.map(w => {
-          const str = String(w);
-          if (!updated && (str.includes(currencyName) || origWealth.length === 1)) {
-            updated = true;
-            return updateWealthString(str, netIncome);
-          }
-          return str;
-        });
-        if (!updated && origWealth.length > 0) {
-          newState.inventory.wealth[0] = updateWealthString(String(origWealth[0]), netIncome);
-        }
-      } else if (typeof origWealth === 'string' && origWealth.trim()) {
-        newState.inventory.wealth = [updateWealthString(origWealth.trim(), netIncome)];
-      } else {
-        const initialWealth = Math.max(0, Math.round(netIncome * 10) / 10);
-        newState.inventory.wealth = [`${currencyName} ${initialWealth}닢`];
-      }
-    }
 
     // 2. 턴 당 위신 (Prestige / 명성) 가산
     const prevPrestige = parseCKResources(prevState);
